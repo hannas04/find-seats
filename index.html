@@ -34,7 +34,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 75%;transition:transform .6s}
 #nav.tilt #cv{transform:rotateX(48deg) scale(1.35)}
 #top{position:relative;z-index:2;margin:max(10px,env(safe-area-inset-top)) 10px 0;padding:12px 14px;border-radius:18px;background:rgba(20,9,15,.88);display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
-#arr{font-size:2.4rem;line-height:1;width:52px;text-align:center;color:#7fd1ff}
+#arr{font-size:3rem;line-height:1;width:60px;text-align:center;color:#7fd1ff;font-weight:700}
 #ttl{font-weight:700;font-size:1.05rem;line-height:1.25}#sub{font-size:.8rem;opacity:.8}
 #bot{position:absolute;z-index:2;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:12px 14px;border-radius:20px;background:rgba(20,9,15,.92);box-shadow:0 -8px 24px rgba(0,0,0,.4)}
 #eta{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -44,7 +44,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row button{padding:.7em .2em;border-radius:14px;background:rgba(255,255,255,.12);font-size:.74rem;font-weight:600}
 .row button.on{background:#fff;color:#14090f}
 .row button.main{background:linear-gradient(135deg,#ee6fa0,#c2275f)}
-#hint{position:absolute;z-index:2;left:50%;top:38%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);font-size:.8rem;text-align:center;max-width:86%}
+#hint{position:absolute;z-index:2;left:50%;top:150px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);font-size:.8rem;text-align:center;max-width:86%}
 #hint:empty{display:none}
 #x{position:absolute;z-index:3;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);width:40px;height:40px;border-radius:50%;background:rgba(20,9,15,.88);font-size:1.3rem}
 [hidden]{display:none!important}
@@ -80,7 +80,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <div id="bot">
     <div id="eta"><b id="etaT"></b><span id="etaD"></span></div>
     <div id="prog"><i id="progI"></i></div>
-    <div class="row"><button id="bGo" class="main" type="button">Pause</button><button id="bWalk" type="button">Walk with me</button><button id="bView" type="button">Overview</button><button id="bMore" type="button">3D</button></div>
+    <div class="row"><button id="bGo" class="main" type="button">Pause</button><button id="bWalk" type="button">Walk with me</button><button id="bView" type="button">Close-up</button><button id="bMore" type="button">3D</button></div>
     <div class="row" style="margin-top:6px"><button id="bVoice" type="button">Voice off</button><button id="bBack" type="button">Restart</button><button id="bZi" type="button">Zoom +</button><button id="bZo" type="button">Zoom &minus;</button></div>
   </div>
 </div>
@@ -203,8 +203,11 @@ function openNav(){
   S.cam.z=Math.max(30,Math.min(90,W/12));
   $('#nav').hidden=false;$('#nav').classList.remove('tilt');document.body.style.overflow='hidden';
   ['#bWalk','#bView','#bMore','#bVoice'].forEach(b=>$(b).classList.remove('on'));
-  $('#bVoice').textContent='Voice off';$('#bView').textContent='Overview';$('#bGo').textContent=S.auto?'Pause':'Play';
-  hint('Follow the blue line. Tap Walk with me to move as you walk.');
+  $('#bVoice').textContent='Voice off';$('#bGo').textContent=S.auto?'Pause':'Play';
+  /* start with the whole hall, the same way the planner drew it, so the guest sees where everything is */
+  S.view='over';S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.52)/LAY.h)*.96;
+  $('#bView').textContent='Close-up';$('#bView').classList.add('on');
+  hint('This is the whole hall. Tap Close-up to follow the line while you walk.',6000);
   cancelAnimationFrame(raf);S.last=performance.now();raf=requestAnimationFrame(tick);
 }
 function closeNav(){
@@ -218,8 +221,9 @@ let hT=0;function hint(t,ms){$('#hint').textContent=t;clearTimeout(hT);if(t)hT=s
 $('#bGo').onclick=()=>{if(!S)return;if(S.done){S.s=S.goal=0;S.done=false;S.idx=-1}S.auto=!S.auto;if(S.auto&&S.walk)toggleWalk();$('#bGo').textContent=S.auto?'Pause':'Play'};
 $('#bBack').onclick=()=>{if(!S)return;S.s=S.goal=0;S.done=false;S.idx=-1;S.spoken=-1;S.auto=true;if(S.walk)toggleWalk();$('#bGo').textContent='Pause'};
 $('#bMore').onclick=()=>{if(!S)return;S.tilt=!S.tilt;$('#nav').classList.toggle('tilt',S.tilt);$('#bMore').classList.toggle('on',S.tilt)};
-$('#bView').onclick=()=>{if(!S)return;S.view=S.view==='follow'?'over':'follow';$('#bView').classList.toggle('on',S.view==='over');$('#bView').textContent=S.view==='over'?'Follow me':'Overview';
-  if(S.view==='over'){S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.7)/LAY.h)*.95;hint('Drag to move the map. Pinch or use Zoom to enlarge.')}};
+$('#bView').onclick=()=>{if(!S)return;S.view=S.view==='follow'?'over':'follow';$('#bView').classList.toggle('on',S.view==='over');$('#bView').textContent=S.view==='over'?'Close-up':'Whole hall';
+  if(S.view==='over'){S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.52)/LAY.h)*.96;hint('Drag to move the map. Pinch or use Zoom to enlarge.')}
+  else hint('The map turns so that straight ahead is always up.')};
 $('#bZi').onclick=()=>zoomBy(1.3);$('#bZo').onclick=()=>zoomBy(1/1.3);
 function zoomBy(k){if(!S)return;if(S.view==='over')S.oz=Math.max(4,Math.min(160,S.oz*k));else S.cam.z=Math.max(18,Math.min(140,S.cam.z*k))}
 $('#bVoice').onclick=()=>{
@@ -279,15 +283,22 @@ function tick(t){
 
 function update(dt){
   const i=Math.max(0,P.steps.findIndex(s=>S.s<=s.to+.001));
-  const st=P.steps[i]||P.steps[P.steps.length-1];
-  if(i!==S.idx){
-    S.idx=i;
-    $('#arr').textContent=GLYPH[st.turn]||'\u2191';
-    $('#ttl').textContent=st.turn==='end'?'You have arrived':st.where;
-    if(st.turn!=='end')say(st.text);
-  }
+  const st=P.steps[i]||P.steps[P.steps.length-1],nx=P.steps[i+1];
   const left=Math.max(0,st.to-S.s),rem=Math.max(0,P.len-S.s);
-  $('#sub').textContent=st.turn==='end'?'Your table is right here':'for '+left.toFixed(1)+' m'+(st.near&&i?' near the '+st.near:'')+(P.steps[i+1]&&P.steps[i+1].turn!=='end'?' then '+P.steps[i+1].turn:'');
+  /* like a car guide: say how far to the next turn, and which way */
+  let arrow,title,sub;
+  const m=Math.max(1,Math.round(left)),stp=Math.max(1,Math.round(left/LAY.step));
+  if(st.turn==='end'||rem<.8){arrow='\u2605';title='You have arrived';sub='Your table is right here'}
+  else if(!nx||nx.turn==='end'){arrow='\u2191';title='Walk '+m+' m straight ahead';sub='Your table is at the end ('+stp+' steps)'+(st.near?', near the '+st.near:'')}
+  else{
+    const w={left:'LEFT',right:'RIGHT',back:'AROUND'}[nx.turn]||'';
+    arrow=GLYPH[nx.turn]||'\u2191';
+    title=left<1.5?'Turn '+w+' now':'Walk '+m+' m, then turn '+w;
+    sub=(left<1.5?'Then walk '+Math.max(1,Math.round(nx.d))+' m':stp+' steps ahead')+(nx.near?' \u00b7 near the '+nx.near:'');
+  }
+  if(arrow!==S.arrow){S.arrow=arrow;$('#arr').textContent=arrow}
+  $('#ttl').textContent=title;$('#sub').textContent=sub;
+  if(i!==S.idx){S.idx=i;if(st.turn!=='end')say(nx&&nx.turn!=='end'?'Walk '+m+' metres, then turn '+({left:'left',right:'right',back:'around'}[nx.turn]||'ahead'):'Walk '+m+' metres. Your table is ahead.')}
   const sec=rem/SPEED;
   $('#etaT').textContent=rem<.5?'Arrived':sec<60?Math.max(1,Math.round(sec))+' sec':Math.round(sec/60*10)/10+' min';
   $('#etaD').textContent=rem.toFixed(1)+' m \u00b7 '+Math.round(rem/LAY.step)+' steps'+(S.walk?' \u00b7 '+S.steps+' counted':'');
@@ -316,6 +327,8 @@ function draw(){
   c.strokeStyle='#fff';c.lineWidth=.62;path(0,P.len);
   c.strokeStyle=L.p1;c.lineWidth=.38;path(S.s,P.len);
   c.strokeStyle='rgba(120,130,150,.9)';c.lineWidth=.34;if(S.s>0)path(0,S.s);
+  /* the places where you turn */
+  P.pts.slice(1,-1).forEach(q=>{c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,.3,0,7);c.fill();c.fillStyle=L.p1;c.beginPath();c.arc(q.x,q.y,.18,0,7);c.fill()});
   /* upright labels and the goal */
   const up=-rot;
   const txt=(s,x,y,sz,fill)=>{c.save();c.translate(x,y);c.rotate(up);c.font='700 '+sz+'px Montserrat,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=sz*.26;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(s,0,0);c.fillStyle=fill;c.fillText(s,0,0);c.restore()};
