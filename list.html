@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Guest list</title>
+<style>
+:root{--bg:#fff7fa;--card:#fff;--ink:#2a1620;--soft:#6b4a58;--hair:#e9cfda;--acc:#c2326b;--hi:#ffe4ee;--bad:#c22050;--ok:#1d7a4c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:16px 12px 90px}
+main{max-width:820px;margin:0 auto}
+h1{font:700 1.7rem/1.2 Georgia,serif}
+.muted{color:var(--soft);font-size:.85rem}
+input,button{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--hair);background:var(--card);border-radius:999px;padding:.55em 1.1em;font-weight:600}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center}
+.bar input{border:1px solid var(--hair);border-radius:10px;padding:.55em .8em;background:var(--card);min-width:0}
+.sheet{background:var(--card);border:1px solid var(--hair);border-radius:14px;margin-top:16px;overflow:hidden}
+.head{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--hi)}
+.head b{font-size:1.05rem}
+.head input{font-weight:700;border:1px dashed var(--acc);border-radius:8px;background:transparent;padding:2px 6px;width:11em;max-width:100%}
+.count{font-size:.8rem;font-weight:700;white-space:nowrap}
+.count.over{color:var(--bad)}
+.row{display:grid;grid-template-columns:30px minmax(0,1.5fr) minmax(0,1.1fr) 58px minmax(0,1fr) 34px;border-top:1px solid var(--hair)}
+.row>*{border-right:1px solid var(--hair);min-width:0}
+.row>:last-child{border-right:0}
+.row span{font-size:.72rem;color:var(--soft);display:grid;place-items:center}
+.row.th{font-size:.72rem;font-weight:700;color:var(--soft)}
+.row.th div{padding:5px 7px}
+.row input{border:0;background:transparent;padding:9px 7px;width:100%}
+.row input:focus{outline:2px solid var(--acc);outline-offset:-2px;background:#fff}
+.row button{border:0;border-radius:0;padding:0;color:var(--soft)}
+#status{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--hair);text-align:center;font-weight:600;font-size:.85rem}
+@media(max-width:560px){.row{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) 50px 34px}
+  .row>.cn{grid-column:2/5;grid-row:2;border-top:1px dashed var(--hair)}.row>span{grid-row:1/3}.row>button,.row>.cx{grid-column:5;grid-row:1/3}.row.th .cn{display:none}}
+[hidden]{display:none!important}
+</style></head><body>
+<main>
+  <h1 id="title">Guest list</h1>
+  <p class="muted" id="sub"></p>
+  <div id="app" hidden>
+    <p class="muted" style="margin-top:8px">Write each guest under their table. It saves by itself and your planner sees it. Press Enter for the next line. You can also copy many names from Excel or WhatsApp and paste them into a Name box.</p>
+    <p id="total" style="margin-top:8px;font-weight:700"></p>
+    <div class="bar">
+      <input id="q" type="search" placeholder="Search a name" aria-label="Search a name">
+      <button type="button" id="csv">Download as Excel (CSV)</button>
+    </div>
+    <div id="sheets"></div>
+    <form class="bar" id="addT">
+      <input id="tName" placeholder="New table name, e.g. Bride's family" maxlength="40" style="flex:1 1 220px">
+      <input id="tSeats" type="number" min="1" max="60" value="10" aria-label="Seats" style="width:80px">
+      <button class="main">Add a table</button>
+    </form>
+  </div>
+</main>
+<div id="status" role="status" aria-live="polite">Loading...</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="hall-render.js?v=2"></script>
+<script>
+/* ===== YOUR SETTINGS (same as index.html) ===== */
+const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3eHFwaHhoZHJoY3VzdmpmZmthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDMxMTYsImV4cCI6MjEwOTE3OTExNn0.Ltw3iL2EeX3E-utG66gRE2r-MtBeNQ1IJEhpy4mY730';
+/* ================================================ */
+const $=s=>document.querySelector(s);
+const token=(new URLSearchParams(location.search).get('k')||'').trim();
+const DRAFT='guest-sheet-'+token;
+let sb,doc,base,ver=0,open=true,timer=0,saving=false;
+const copy=o=>JSON.parse(JSON.stringify(o));
+const norm=d=>HALL.sheetNorm(d);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const say=(t,c)=>{const s=$('#status');s.textContent=t;s.style.color=c?'var(--'+c+')':''};
+const dirty=()=>!same(doc,base);
+const keep=()=>{try{dirty()?localStorage.setItem(DRAFT,JSON.stringify({doc,base})):localStorage.removeItem(DRAFT)}catch(e){}};
+
+(async()=>{
+  if(!token||!window.supabase||typeof HALL==='undefined'){say('This link is not valid. Ask your planner for a new one.','bad');return}
+  sb=supabase.createClient(SB_URL,SB_KEY);
+  const {data,error}=await sb.rpc('sheet_public_load',{p_token:token});
+  if(error){say('Could not load. Check your internet and open the link again.','bad');return}
+  if(!data){say('This link no longer works. Ask your planner for a new one.','bad');return}
+  $('#title').textContent=(data.title||'Event')+' : guest list';
+  $('#sub').textContent=[data.date,data.place].filter(Boolean).join(', ');
+  base=norm(data.doc);doc=copy(base);ver=data.version;open=data.open;
+  try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d&&open)doc=HALL.sheetMerge(norm(d.base),norm(d.doc),base)}catch(e){}
+  $('#app').hidden=false;render();
+  if(dirty())later();else say(open?'Everything is saved':'The planner has closed this list. You can read it but not change it.',open?'ok':'bad');
+  setInterval(refresh,20000);
+})();
+
+function later(){if(!open)return;keep();say('Saving...');clearTimeout(timer);timer=setTimeout(save,900)}
+async function save(){
+  if(saving)return later();
+  if(!dirty()){say('Everything is saved','ok');return}
+  saving=true;const sent=copy(doc);
+  const {data,error}=await sb.rpc('sheet_public_save',{p_token:token,p_doc:sent,p_version:ver});
+  saving=false;
+  if(error){
+    if(/closed|no longer|too big/i.test(error.message)){say(error.message,'bad');if(/closed/i.test(error.message)){open=false;render()}return}
+    say('Not saved yet. Your typing is kept on this phone and we will try again.','bad');timer=setTimeout(save,5000);return;
+  }
+  ver=data.version;
+  if(data.ok){base=sent;keep();dirty()?later():say('Everything is saved','ok');return}
+  take(data.doc);later();   /* the planner changed it too: join both */
+}
+function take(server){
+  const s=norm(server);doc=HALL.sheetMerge(base,doc,s);base=s;render();
+}
+async function refresh(){
+  if(saving||dirty()||document.hidden)return;
+  const {data}=await sb.rpc('sheet_public_load',{p_token:token});
+  if(!data||saving||dirty()||(data.version===ver&&data.open===open))return;
+  ver=data.version;open=data.open;take(data.doc);
+  say(open?'Everything is saved':'The planner has closed this list.',open?'ok':'bad');
+}
+
+const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e};
+const FIELDS=[['name','Name',60,''],['phone','Phone',20,''],['plus','Extra',2,''],['note','Note',80,'cn']];
+
+function counts(){
+  let all=0;
+  doc.tables.concat({k:'',seats:0}).forEach(t=>{
+    const n=doc.guests.filter(g=>g.t===t.k&&g.name.trim()).reduce((a,g)=>a+1+g.plus,0);all+=n;
+    const c=document.querySelector('[data-count="'+t.k+'"]');if(!c)return;
+    c.textContent=t.k?n+' of '+t.seats+' seats'+(n>t.seats?' (too many)':''):n+' people';
+    c.classList.toggle('over',!!t.k&&n>t.seats);
+  });
+  $('#total').textContent=all+' people on the list, '+doc.tables.length+' tables';
+}
+
+function row(t,g,no){
+  const r=el('div',{className:'row'});r.append(el('span',{textContent:no}));
+  const inputs={};
+  const x=el('button',{type:'button',textContent:'×',title:'Remove',className:'cx'});
+  x.disabled=!open;x.style.visibility=g?'visible':'hidden';
+  x.onclick=()=>{if(g.name&&!confirm('Remove '+g.name+'?'))return;doc.guests=doc.guests.filter(a=>a.k!==g.k);render();later()};
+  FIELDS.forEach(([f,label,max,cls])=>{
+    const i=el('input',{value:g?(f==='plus'?(g.plus||''):g[f]):'',maxLength:max,disabled:!open,className:cls,placeholder:g?'':(f==='plus'?'+0':label)});
+    i.setAttribute('aria-label',label);i.dataset.f=f;
+    if(f==='phone')i.type='tel';if(f==='plus')i.inputMode='numeric';
+    i.oninput=()=>{
+      if(!g){   /* first letter on the empty line: make the guest and give a new empty line */
+        if(!(f==='plus'?/\d/.test(i.value):i.value.trim()))return;
+        g={k:HALL.newKey(),t:t.k,name:'',phone:'',plus:0,note:''};doc.guests.push(g);r.dataset.k=g.k;x.style.visibility='visible';
+        Object.values(inputs).forEach(a=>a.placeholder='');
+        r.after(row(t,null,no+1));
+      }
+      g[f]=f==='plus'?Math.min(20,parseInt(i.value.replace(/\D/g,''),10)||0):i.value.slice(0,max);
+      counts();later();
+    };
+    i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const n=r.nextElementSibling;if(n)n.querySelector('input[data-f="name"]').focus()}};
+    if(f==='name')i.onpaste=e=>{
+      const lines=(e.clipboardData.getData('text')||'').split(/\r?\n/).filter(s=>s.trim());
+      if(lines.length<2&&!(lines[0]||'').includes('\t'))return;
+      e.preventDefault();
+      lines.forEach((line,n)=>{
+        const c=line.split('\t').map(s=>s.trim());
+        const v={name:c[0].slice(0,60),phone:(c[1]||'').slice(0,20),plus:Math.min(20,parseInt(c[2],10)||0),note:(c[3]||'').slice(0,80)};
+        if(!n&&g)Object.assign(g,v);else doc.guests.push({k:HALL.newKey(),t:t.k,...v});
+      });
+      render();later();
+    };
+    inputs[f]=i;r.append(i);
+  });
+  r.append(x);if(g)r.dataset.k=g.k;
+  r.addEventListener('focusout',e=>{   /* a line that was typed and then emptied goes away */
+    if(!g||r.contains(e.relatedTarget)||g.name.trim()||g.phone.trim()||g.note.trim()||g.plus)return;
+    doc.guests=doc.guests.filter(a=>a.k!==g.k);setTimeout(render,0);later();
+  });
+  return r;
+}
+
+function render(){
+  const a=document.activeElement,r0=a&&a.closest&&a.closest('.row'),at=r0&&r0.dataset.k?{k:r0.dataset.k,f:a.dataset.f}:null;
+  const box=$('#sheets');box.innerHTML='';
+  const loose=doc.guests.some(g=>!doc.tables.some(t=>t.k===g.t));
+  const list=doc.tables.slice();
+  if(loose||!list.length)list.push({k:'',name:list.length?'No table yet':'Guests (table not decided)',seats:0,loose:true});
+  list.forEach(t=>{
+    const s=el('div',{className:'sheet'});s.dataset.t=t.k;
+    let title;
+    if(!t.loose&&!t.tid&&open){title=el('input',{value:t.name,maxLength:40,title:'Table name'});title.setAttribute('aria-label','Table name');title.oninput=()=>{t.name=title.value;later()}}
+    else title=el('b',{textContent:t.name});
+    const right=el('div',{className:'bar'});right.style.marginTop=0;
+    const c=el('span',{className:'count'});c.dataset.count=t.k;right.append(c);
+    if(!t.loose&&!t.tid&&open){
+      const del=el('button',{type:'button',textContent:'Remove table'});
+      del.onclick=()=>{if(!confirm('Remove this table? Its guests move to "No table yet".'))return;doc.tables=doc.tables.filter(a=>a.k!==t.k);doc.guests.forEach(g=>{if(g.t===t.k)g.t=''});render();later()};
+      right.append(del);
+    }
+    s.append(el('div',{className:'head'},title,right));
+    const th=el('div',{className:'row th'},el('span',{textContent:'#'}));
+    FIELDS.forEach(f=>th.append(el('div',{textContent:f[1],className:f[3]})));th.append(el('div',{className:'cx'}));s.append(th);
+    const mine=doc.guests.filter(g=>t.loose?!doc.tables.some(x=>x.k===g.t):g.t===t.k);
+    mine.forEach((g,i)=>s.append(row(t,g,i+1)));
+    if(open)s.append(row(t,null,mine.length+1));
+    box.append(s);
+  });
+  $('#addT').hidden=!open;
+  counts();filter();
+  if(at){const i=box.querySelector('.row[data-k="'+at.k+'"] input[data-f="'+at.f+'"]');if(i)i.focus()}
+}
+function filter(){
+  const q=$('#q').value.trim().toLowerCase();
+  document.querySelectorAll('#sheets .sheet').forEach(s=>{
+    let any=false;
+    s.querySelectorAll('.row:not(.th)').forEach(r=>{const hit=!q||r.querySelector('input').value.toLowerCase().includes(q);r.hidden=!hit;any=any||hit});
+    s.hidden=!any&&!!q;
+  });
+}
+$('#q').oninput=filter;
+$('#addT').onsubmit=e=>{
+  e.preventDefault();
+  if(doc.tables.length>=200)return;
+  const k=HALL.newKey();
+  doc.tables.push({k,tid:'',name:$('#tName').value.trim()||'Table '+(doc.tables.length+1),seats:Math.min(60,Math.max(1,+$('#tSeats').value||10))});
+  $('#tName').value='';render();later();
+  const s=document.querySelector('.sheet[data-t="'+k+'"]');s.scrollIntoView({block:'center'});s.querySelector('.row:not(.th) input').focus();
+};
+$('#csv').onclick=()=>{
+  const cell=v=>{v=String(v);if(/^[=@]|^[+\-](?!\d)/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+  const rows=[['Table','Name','Phone','Extra people','Note']].concat(doc.guests.filter(g=>g.name.trim()).map(g=>[(doc.tables.find(t=>t.k===g.t)||{}).name||'',g.name,g.phone,g.plus,g.note]));
+  const a=el('a',{href:URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'})),download:'guest list.csv'});
+  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+window.addEventListener('beforeunload',e=>{if(open&&doc&&dirty()){e.preventDefault();e.returnValue=''}});
+</script>
+</body></html>

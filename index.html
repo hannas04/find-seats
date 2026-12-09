@@ -19,22 +19,34 @@ input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--
 input:focus{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
 .go{width:100%;padding:1em;border-radius:999px;background:linear-gradient(135deg,#ee6fa0,#c2275f);color:#fff;font-weight:600;letter-spacing:.08em}
-.go:focus-visible,.pill:focus-visible,.ghost:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.ghost{margin-top:18px;width:100%;padding:.9em;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #fMsg,#note{margin-top:12px;font-weight:600;color:var(--bad);font-size:.85rem}
 .pick button{display:block;width:100%;text-align:left;padding:.9em 1em;margin-top:8px;border:1px solid var(--hair);border-radius:12px;background:var(--card)}
-.pick button:hover{border-color:var(--acc)}
 .hello b{font:700 1.5rem/1.2 "Playfair Display",Georgia,serif;display:block}
 .hello span{color:var(--acc);font-weight:600}
-.mapwrap{margin-top:16px;overflow:auto;border:1px solid var(--hair);border-radius:16px;background:var(--card)}
-#map{width:100%}#map svg{display:block;width:100%;height:auto}
-.ctl{display:flex;gap:8px;margin-top:12px}
-.pill{flex:1;padding:.75em;border-radius:999px;border:1px solid var(--hair);background:var(--card);font-weight:600}
-.now{display:flex;justify-content:space-between;gap:12px;align-items:center}
-#now{font-weight:600}#rem{color:var(--acc);font-weight:600;white-space:nowrap}
-ol{list-style:none;margin-top:12px;display:grid;gap:6px}
-ol li{padding:.7em .9em;border:1px solid var(--hair);border-radius:12px;background:var(--card);font-size:.85rem;cursor:pointer}
-ol li.on{border-color:var(--acc);background:var(--hi);font-weight:600}
+.ghost{margin-top:18px;width:100%;padding:.9em;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600}
+.meas{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.meas div{background:var(--card);border:1px solid var(--hair);border-radius:12px;padding:10px 4px}
+.meas b{display:block;font-size:1.15rem}.meas small{color:var(--soft);font-size:.7rem}
+#nav{position:fixed;inset:0;z-index:50;background:#14090f;color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none}
+#nav[hidden]{display:none}
+#stage{position:absolute;inset:0;overflow:hidden;perspective:900px}
+#cv{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 75%;transition:transform .6s}
+#nav.tilt #cv{transform:rotateX(48deg) scale(1.35)}
+#top{position:relative;z-index:2;margin:max(10px,env(safe-area-inset-top)) 10px 0;padding:12px 14px;border-radius:18px;background:rgba(20,9,15,.88);display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#arr{font-size:2.4rem;line-height:1;width:52px;text-align:center;color:#7fd1ff}
+#ttl{font-weight:700;font-size:1.05rem;line-height:1.25}#sub{font-size:.8rem;opacity:.8}
+#bot{position:absolute;z-index:2;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:12px 14px;border-radius:20px;background:rgba(20,9,15,.92);box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+#eta{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#eta b{font-size:1.5rem}#eta span{opacity:.85;font-size:.85rem}
+#prog{height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:8px 0 10px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa8ff,#a35cff)}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.row button{padding:.7em .2em;border-radius:14px;background:rgba(255,255,255,.12);font-size:.74rem;font-weight:600}
+.row button.on{background:#fff;color:#14090f}
+.row button.main{background:linear-gradient(135deg,#ee6fa0,#c2275f)}
+#hint{position:absolute;z-index:2;left:50%;top:38%;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);font-size:.8rem;text-align:center;max-width:86%}
+#hint:empty{display:none}
+#x{position:absolute;z-index:3;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);width:40px;height:40px;border-radius:50%;background:rgba(20,9,15,.88);font-size:1.3rem}
 [hidden]{display:none!important}
 </style></head><body>
 <main>
@@ -54,25 +66,38 @@ ol li.on{border-color:var(--acc);background:var(--hi);font-weight:600}
 
   <section id="sMap" hidden>
     <div class="card hello"><b id="who"></b><span id="tbl"></span></div>
-    <div class="mapwrap"><div id="map"></div></div>
-    <div class="ctl"><button class="pill" id="pp" type="button">Pause</button><button class="pill" id="rp" type="button">Replay</button><button class="pill" id="zi" type="button" aria-label="Zoom in">+</button><button class="pill" id="zo" type="button" aria-label="Zoom out">&minus;</button></div>
-    <div class="card now"><div id="now"></div><div id="rem"></div></div>
-    <ol id="steps"></ol>
+    <div class="meas" id="meas"></div>
+    <button class="go" id="begin" type="button" style="margin-top:14px">Start walking guide</button>
     <button class="ghost" id="back" type="button">Not you? Search again</button>
   </section>
 </main>
 
+<div id="nav" hidden>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="top"><div id="arr">&uarr;</div><div><div id="ttl"></div><div id="sub"></div></div></div>
+  <button id="x" type="button" aria-label="Close guide">&times;</button>
+  <div id="hint"></div>
+  <div id="bot">
+    <div id="eta"><b id="etaT"></b><span id="etaD"></span></div>
+    <div id="prog"><i id="progI"></i></div>
+    <div class="row"><button id="bGo" class="main" type="button">Pause</button><button id="bWalk" type="button">Walk with me</button><button id="bView" type="button">Overview</button><button id="bMore" type="button">3D</button></div>
+    <div class="row" style="margin-top:6px"><button id="bVoice" type="button">Voice off</button><button id="bBack" type="button">Restart</button><button id="bZi" type="button">Zoom +</button><button id="bZo" type="button">Zoom &minus;</button></div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="hall-render.js?v=1"></script>
+<script src="hall-render.js?v=2"></script>
 <script>
 /* ===== YOUR SETTINGS (same as ticket.html) ===== */
 const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3eHFwaHhoZHJoY3VzdmpmZmthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDMxMTYsImV4cCI6MjEwOTE3OTExNn0.Ltw3iL2EeX3E-utG66gRE2r-MtBeNQ1IJEhpy4mY730';
 /* ================================================ */
+/* ================================================ */
 const $=s=>document.querySelector(s);
 const slug=(new URLSearchParams(location.search).get('e')||'').toLowerCase().trim();
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-let sb=null,LAY=null,raf=0,zoom=1,A=null,P=null;
+const SPEED=1.1; /* metres per second, an easy walking pace */
+let sb=null,LAY=null,P=null,TG=null,base=null,raf=0;
 const note=t=>{const n=$('#note');n.textContent=t;n.hidden=!t};
 
 (async()=>{
@@ -97,10 +122,15 @@ $('#f').addEventListener('submit',async e=>{
   const msg=$('#fMsg'),pick=$('#pick');msg.textContent='';pick.innerHTML='';
   if(name.length<3&&digits.length<7){msg.textContent='Please type at least 3 letters of your name.';return}
   msg.style.color='var(--soft)';msg.textContent='Looking for you...';
-  const {data,error}=await sb.rpc('find_my_seat',{p_slug:slug,p_name:name,p_phone:phone});
+  const args={p_slug:slug,p_name:name,p_phone:phone};
+  const [a,b]=await Promise.all([sb.rpc('find_my_seat',args),sb.rpc('sheet_find_seat',args).then(r=>r,()=>({error:1}))]);
   msg.style.color='';
-  if(error){msg.textContent='Something went wrong. Please try again.';return}
-  const list=Array.isArray(data)?data:[];
+  if(a.error&&(b.error||!Array.isArray(b.data))){msg.textContent='Something went wrong. Please try again.';return}
+  const seen=new Set(),list=[];
+  [].concat(Array.isArray(a.data)?a.data:[],Array.isArray(b.data)?b.data:[]).forEach(g=>{
+    const k=String(g.name||'').trim().toLowerCase()+'|'+(g.table_id??'');
+    if(!seen.has(k)){seen.add(k);list.push(g)}
+  });
   if(!list.length){msg.textContent='We could not find that name. Try fewer letters, or add your phone number.';return}
   if(list.length===1)return show(list[0]);
   msg.style.color='var(--soft)';msg.textContent='Which one is you?';
@@ -111,53 +141,202 @@ function show(g){
   const it=g.table_id==null||g.table_id===''?null:LAY.items.find(i=>i.type==='table'&&String(i.tableId)===String(g.table_id));
   $('#sForm').hidden=true;$('#sMap').hidden=false;
   $('#who').textContent='Welcome, '+g.name;
+  TG=it;P=null;
+  $('#begin').hidden=true;$('#meas').innerHTML='';
   if(!it){
     $('#tbl').textContent=g.table_id?'Your table is not on the map yet. Please ask an usher.':'You are on the list, but no table has been assigned yet. Please ask an usher.';
-    $('#map').innerHTML=HALL.svg(LAY,{});$('#steps').innerHTML='';$('#now').textContent='';$('#rem').textContent='';
-    document.querySelector('.ctl').hidden=true;return;
+    return;
   }
-  document.querySelector('.ctl').hidden=false;
   $('#tbl').textContent='You are at '+it.label+(g.plus_ones?' (seats for '+(1+g.plus_ones)+')':'');
   P=HALL.plan(LAY,it.id);
-  $('#map').innerHTML=HALL.svg(LAY,{target:it.id,path:P,you:true});
-  zoom=1;$('#map').style.width='100%';
-  if(!P){$('#steps').innerHTML='';$('#now').textContent='Your table is highlighted on the map.';$('#rem').textContent='';return}
-  if(P.fallback)$('#now').textContent='Ask an usher if the route is blocked.';
-  $('#steps').innerHTML='';
-  P.steps.forEach((s,i)=>{const li=document.createElement('li');li.textContent=(s.turn==='left'?'\u2190 ':s.turn==='right'?'\u2192 ':s.turn==='back'?'\u21BA ':s.turn==='end'?'\u2605 ':'\u2191 ')+s.text;li.onclick=()=>{if(A){A.prog=s.from;A.hold=0}};$('#steps').appendChild(li)});
-  run();
+  if(!P){$('#tbl').textContent+='. Ask an usher to point the way.';return}
+  const steps=Math.round(P.len/LAY.step);
+  $('#meas').innerHTML='<div><b>'+P.len.toFixed(1)+' m</b><small>from the door</small></div><div><b>'+steps+'</b><small>steps</small></div><div><b>'+Math.max(1,Math.round(P.len/SPEED/60*10)/10)+' min</b><small>walk</small></div>'+
+    (P.fallback?'<p class="muted" style="grid-column:1/-1">Ask an usher if the route is blocked.</p>':'');
+  $('#begin').hidden=false;
+}
+$('#back').onclick=()=>{closeNav();$('#sMap').hidden=true;$('#sForm').hidden=false;$('#pick').innerHTML='';$('#fMsg').textContent='';$('#nm').focus()};
+
+/* ===================== the walking guide ===================== */
+const cv=$('#cv'),cx=cv.getContext('2d');
+let S=null;           /* walking state */
+let W=0,H=0,dpr=1;
+function size(){dpr=Math.min(2.5,window.devicePixelRatio||1);const r=$('#stage').getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+window.addEventListener('resize',()=>{if(S)size()});
+
+/* the hall is drawn once as a big picture, then the camera moves over it */
+function makeBase(){
+  return new Promise(res=>{
+    const L=LAY,ppm=Math.max(20,Math.min(110,4096/Math.max(L.w,L.h),Math.sqrt(11e6/(L.w*L.h))));
+    const img=new Image(),t=setTimeout(()=>res(null),12000);
+    img.onload=()=>{clearTimeout(t);try{const c=document.createElement('canvas');c.width=Math.round(L.w*ppm);c.height=Math.round(L.h*ppm);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c)}catch(e){res(null)}};
+    img.onerror=()=>{clearTimeout(t);res(null)};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(HALL.svg(L,{px:ppm,labels:false}));
+  });
 }
 
-/* the dot walks along the route: this is a guide animation, not live tracking */
-function run(){
-  cancelAnimationFrame(raf);
-  const done=$('#hl-done'),dot=$('#hl-dot');if(!done||!dot)return;
-  const len=done.getTotalLength();
-  A={prog:reduce?len:0,len,sp:len/Math.min(24,Math.max(7,len/1.2)),playing:!reduce,hold:0,idx:-1};
-  $('#pp').textContent=A.playing?'Pause':'Play';
-  let last=0;
-  const lis=[...document.querySelectorAll('#steps li')];
-  const draw=()=>{
-    done.style.strokeDasharray=A.prog.toFixed(2)+' 9999';
-    const pt=done.getPointAtLength(A.prog);dot.setAttribute('transform','translate('+pt.x+' '+pt.y+')');
-    const i=Math.max(0,P.steps.findIndex(s=>A.prog<=s.to+0.001));
-    if(i!==A.idx){A.idx=i;lis.forEach((l,k)=>l.classList.toggle('on',k===i));if(!P.fallback)$('#now').textContent=P.steps[i].text}
-    $('#rem').textContent=Math.max(0,Math.round(A.len-A.prog))+' m to go';
-  };
-  const tick=t=>{
-    const dt=Math.min(.1,(t-(last||t))/1000);last=t;
-    if(A.playing){
-      if(A.hold>0){A.hold-=dt;if(A.hold<=0)A.prog=0}
-      else{A.prog+=A.sp*dt;if(A.prog>=A.len){A.prog=A.len;A.hold=1.8}}
-    }
-    draw();raf=requestAnimationFrame(tick);
-  };
-  raf=requestAnimationFrame(tick);
+$('#begin').onclick=async()=>{
+  $('#begin').disabled=true;$('#begin').textContent='Preparing the map...';
+  if(!base)base=await makeBase();
+  $('#begin').disabled=false;$('#begin').textContent='Start walking guide';
+  openNav();
+};
+
+const seg=[];
+function prep(){
+  seg.length=0;let c=0;
+  for(let i=1;i<P.pts.length;i++){const a=P.pts[i-1],b=P.pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);seg.push({a,b,d,from:c,ang:Math.atan2(b.y-a.y,b.x-a.x)});c+=d}
+  return c;
 }
-$('#pp').onclick=()=>{if(!A)return;A.playing=!A.playing;$('#pp').textContent=A.playing?'Pause':'Play'};
-$('#rp').onclick=()=>{if(!A)return;A.prog=0;A.hold=0;A.playing=true;$('#pp').textContent='Pause'};
-const setZoom=z=>{zoom=Math.min(3,Math.max(1,z));$('#map').style.width=(zoom*100)+'%'};
-$('#zi').onclick=()=>setZoom(zoom+.5);$('#zo').onclick=()=>setZoom(zoom-.5);
-$('#back').onclick=()=>{cancelAnimationFrame(raf);A=null;$('#sMap').hidden=true;$('#sForm').hidden=false;$('#pick').innerHTML='';$('#fMsg').textContent='';$('#nm').focus()};
+function at(s){
+  s=Math.max(0,Math.min(P.len,s));
+  for(const q of seg){if(s<=q.from+q.d||q===seg[seg.length-1]){const t=q.d?(s-q.from)/q.d:0;return{x:q.a.x+(q.b.x-q.a.x)*t,y:q.a.y+(q.b.y-q.a.y)*t,ang:q.ang}}}
+  return{x:P.start.x,y:P.start.y,ang:0};
+}
+const angLerp=(a,b,t)=>{let d=((b-a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;return a+d*t};
+const GLYPH={left:'\u2190',right:'\u2192',straight:'\u2191',back:'\u21BA',end:'\u2605'};
+
+function openNav(){
+  prep();$('#nav').hidden=false;size();
+  const p0=at(0);
+  S={s:0,goal:0,auto:!reduce,walk:false,view:'follow',tilt:false,voice:false,idx:-1,cam:{x:p0.x,y:p0.y,h:p0.ang,z:0},px:0,py:0,last:0,done:false,steps:0,spoken:-1,mx:0,lastStep:0,motionOn:false,seenMotion:false};
+  S.cam.z=Math.max(30,Math.min(90,W/12));
+  $('#nav').hidden=false;$('#nav').classList.remove('tilt');document.body.style.overflow='hidden';
+  ['#bWalk','#bView','#bMore','#bVoice'].forEach(b=>$(b).classList.remove('on'));
+  $('#bVoice').textContent='Voice off';$('#bView').textContent='Overview';$('#bGo').textContent=S.auto?'Pause':'Play';
+  hint('Follow the blue line. Tap Walk with me to move as you walk.');
+  cancelAnimationFrame(raf);S.last=performance.now();raf=requestAnimationFrame(tick);
+}
+function closeNav(){
+  cancelAnimationFrame(raf);stopMotion();
+  try{speechSynthesis.cancel()}catch(e){}
+  $('#nav').hidden=true;document.body.style.overflow='';S=null;
+}
+$('#x').onclick=closeNav;
+let hT=0;function hint(t,ms){$('#hint').textContent=t;clearTimeout(hT);if(t)hT=setTimeout(()=>{$('#hint').textContent=''},ms||5000)}
+
+$('#bGo').onclick=()=>{if(!S)return;if(S.done){S.s=S.goal=0;S.done=false;S.idx=-1}S.auto=!S.auto;if(S.auto&&S.walk)toggleWalk();$('#bGo').textContent=S.auto?'Pause':'Play'};
+$('#bBack').onclick=()=>{if(!S)return;S.s=S.goal=0;S.done=false;S.idx=-1;S.spoken=-1;S.auto=true;if(S.walk)toggleWalk();$('#bGo').textContent='Pause'};
+$('#bMore').onclick=()=>{if(!S)return;S.tilt=!S.tilt;$('#nav').classList.toggle('tilt',S.tilt);$('#bMore').classList.toggle('on',S.tilt)};
+$('#bView').onclick=()=>{if(!S)return;S.view=S.view==='follow'?'over':'follow';$('#bView').classList.toggle('on',S.view==='over');$('#bView').textContent=S.view==='over'?'Follow me':'Overview';
+  if(S.view==='over'){S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.7)/LAY.h)*.95;hint('Drag to move the map. Pinch or use Zoom to enlarge.')}};
+$('#bZi').onclick=()=>zoomBy(1.3);$('#bZo').onclick=()=>zoomBy(1/1.3);
+function zoomBy(k){if(!S)return;if(S.view==='over')S.oz=Math.max(4,Math.min(160,S.oz*k));else S.cam.z=Math.max(18,Math.min(140,S.cam.z*k))}
+$('#bVoice').onclick=()=>{
+  if(!S)return;if(!('speechSynthesis' in window)){hint('Voice is not available on this phone.');return}
+  S.voice=!S.voice;$('#bVoice').textContent=S.voice?'Voice on':'Voice off';$('#bVoice').classList.toggle('on',S.voice);
+  try{speechSynthesis.cancel()}catch(e){}if(S.voice){S.spoken=-1}
+};
+function say(t){if(!S||!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
+
+/* ---- walk with me: counts your steps with the phone's motion sensor ---- */
+async function toggleWalk(){
+  if(!S)return;
+  if(S.walk){stopMotion();S.walk=false;$('#bWalk').classList.remove('on');S.auto=true;$('#bGo').textContent='Pause';return}
+  if(typeof DeviceMotionEvent==='undefined'){hint('This phone cannot count steps. The guide will walk for you.');return}
+  try{if(typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){hint('Motion was not allowed, so the guide will walk for you.');return}}}catch(e){hint('Motion was not allowed.');return}
+  S.walk=true;S.auto=false;S.seenMotion=false;S.goal=S.s;$('#bWalk').classList.add('on');$('#bGo').textContent='Play';
+  window.addEventListener('devicemotion',onMotion);
+  hint('Hold the phone in front of you and walk. Each step moves you ahead.',6000);
+  setTimeout(()=>{if(S&&S.walk&&!S.seenMotion){toggleWalk();hint('No motion was detected, so the guide will walk for you.')}},3500);
+}
+$('#bWalk').onclick=toggleWalk;
+function stopMotion(){window.removeEventListener('devicemotion',onMotion)}
+let lp=9.8;
+function onMotion(e){
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  S.seenMotion=true;
+  const m=Math.hypot(a.x,a.y,a.z);lp=lp*.8+m*.2;           /* smooth */
+  const now=performance.now();
+  if(lp>11&&now-S.lastStep>350&&S.walk&&!S.done){S.lastStep=now;S.goal=Math.min(P.len,S.goal+LAY.step);S.steps++}
+}
+
+/* tap a step to restart from there (fixes a guide that has drifted) */
+$('#top').onclick=()=>{if(!S)return;const st=P.steps[Math.max(0,S.idx)];if(st){S.s=S.goal=st.from;S.done=false;hint('Position reset to the start of this step.')}};
+
+/* drag and pinch on the overview */
+const ptr=new Map();let pd=0;
+$('#stage').addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pd=0});
+$('#stage').addEventListener('pointermove',e=>{
+  if(!S||S.view!=='over'||!ptr.has(e.pointerId))return;
+  const o=ptr.get(e.pointerId);
+  if(ptr.size===1){S.ox+=(e.clientX-o.x)/S.oz;S.oy+=(e.clientY-o.y)/S.oz}
+  ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(ptr.size===2){const [a,b]=[...ptr.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(pd)S.oz=Math.max(4,Math.min(160,S.oz*d/pd));pd=d}
+});
+['pointerup','pointercancel'].forEach(t=>$('#stage').addEventListener(t,e=>{ptr.delete(e.pointerId);pd=0}));
+
+function tick(t){
+  raf=requestAnimationFrame(tick);
+  if(!S||document.hidden){if(S)S.last=t;return}
+  const dt=Math.min(.1,(t-S.last)/1000);S.last=t;
+  if(S.auto&&!S.done){S.goal=Math.min(P.len,S.goal+SPEED*dt)}
+  S.s+=(S.goal-S.s)*Math.min(1,dt*(S.walk?5:20));
+  if(Math.abs(S.goal-S.s)<.002)S.s=S.goal;
+  if(S.s>=P.len-.05&&!S.done){S.done=true;S.auto=false;$('#bGo').textContent='Again';say('You have arrived. Enjoy the celebration.');if(navigator.vibrate)try{navigator.vibrate([120,60,120])}catch(e){}}
+  update(dt);draw();
+}
+
+function update(dt){
+  const i=Math.max(0,P.steps.findIndex(s=>S.s<=s.to+.001));
+  const st=P.steps[i]||P.steps[P.steps.length-1];
+  if(i!==S.idx){
+    S.idx=i;
+    $('#arr').textContent=GLYPH[st.turn]||'\u2191';
+    $('#ttl').textContent=st.turn==='end'?'You have arrived':st.where;
+    if(st.turn!=='end')say(st.text);
+  }
+  const left=Math.max(0,st.to-S.s),rem=Math.max(0,P.len-S.s);
+  $('#sub').textContent=st.turn==='end'?'Your table is right here':'for '+left.toFixed(1)+' m'+(st.near&&i?' near the '+st.near:'')+(P.steps[i+1]&&P.steps[i+1].turn!=='end'?' then '+P.steps[i+1].turn:'');
+  const sec=rem/SPEED;
+  $('#etaT').textContent=rem<.5?'Arrived':sec<60?Math.max(1,Math.round(sec))+' sec':Math.round(sec/60*10)/10+' min';
+  $('#etaD').textContent=rem.toFixed(1)+' m \u00b7 '+Math.round(rem/LAY.step)+' steps'+(S.walk?' \u00b7 '+S.steps+' counted':'');
+  $('#progI').style.width=(100*S.s/P.len).toFixed(1)+'%';
+  const p=at(S.s),la=at(Math.min(P.len,S.s+2.2)),h=Math.hypot(la.x-p.x,la.y-p.y)>.05?Math.atan2(la.y-p.y,la.x-p.x):p.ang;
+  S.px=p.x;S.py=p.y;S.ang=h;
+  const k=reduce?1:Math.min(1,dt*3.5);
+  S.cam.x+=(p.x-S.cam.x)*Math.min(1,dt*6);S.cam.y+=(p.y-S.cam.y)*Math.min(1,dt*6);
+  S.cam.h=angLerp(S.cam.h,h,k);
+}
+
+const LABEL_TYPES=new Set(['stage','bar','buffet','dj','cake','gifts','dance','vip','restroom','entrance','exit','booth','band','usher','drinks','custom']);
+function draw(){
+  const L=LAY,c=cx;
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='#1b0f16';c.fillRect(0,0,W,H);
+  let scale,rot,fx,fy,ox=W/2,oy=H*.68;
+  if(S.view==='over'){scale=S.oz;rot=0;fx=L.w/2-S.ox;fy=L.h/2-S.oy;oy=H*.42}
+  else{scale=S.cam.z;rot=-Math.PI/2-S.cam.h;fx=S.cam.x;fy=S.cam.y}
+  c.save();c.translate(ox,oy);c.rotate(rot);c.scale(scale,scale);c.translate(-fx,-fy);
+  if(base)c.drawImage(base,0,0,L.w,L.h);else{c.fillStyle=L.floor;c.fillRect(0,0,L.w,L.h)}
+  c.lineCap='round';c.lineJoin='round';
+  const path=(from,to)=>{c.beginPath();let first=true;
+    const a=at(from);c.moveTo(a.x,a.y);
+    seg.forEach(q=>{if(q.from+q.d<=from||q.from>=to)return;const e=q.from+q.d<=to?q.b:at(to);c.lineTo(e.x,e.y)});c.stroke()};
+  /* road: white edge, blue line; the part you walked fades */
+  c.strokeStyle='#fff';c.lineWidth=.62;path(0,P.len);
+  c.strokeStyle=L.p1;c.lineWidth=.38;path(S.s,P.len);
+  c.strokeStyle='rgba(120,130,150,.9)';c.lineWidth=.34;if(S.s>0)path(0,S.s);
+  /* upright labels and the goal */
+  const up=-rot;
+  const txt=(s,x,y,sz,fill)=>{c.save();c.translate(x,y);c.rotate(up);c.font='700 '+sz+'px Montserrat,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=sz*.26;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(s,0,0);c.fillStyle=fill;c.fillText(s,0,0);c.restore()};
+  L.items.forEach(it=>{
+    if(it.type==='table'){txt(it.label,it.x,it.y,Math.min(.55,Math.max(.3,Math.min(it.w,it.h)*.18)),'#2a1620');return}
+    if(!LABEL_TYPES.has(it.type)&&!it.label)return;
+    const lab=it.label||HALL.TYPES[it.type].label;if(lab)txt(lab,it.x,it.y,.42,'#2a1620');
+  });
+  if(TG){
+    const pulse=reduce?0:(performance.now()%1500)/1500;
+    c.fillStyle=L.p2;c.globalAlpha=.35*(1-pulse);c.beginPath();c.arc(TG.x,TG.y,Math.max(TG.w,TG.h)/2+.4+pulse*1.6,0,7);c.fill();c.globalAlpha=1;
+    c.strokeStyle=L.p2;c.lineWidth=.16;c.beginPath();c.arc(TG.x,TG.y,Math.max(TG.w,TG.h)/2+.45,0,7);c.stroke();
+    txt('YOUR TABLE',TG.x,TG.y-Math.max(TG.w,TG.h)/2-1,.6,L.p2);
+  }
+  /* you: a blue arrow that points where you walk */
+  c.save();c.translate(S.px,S.py);c.rotate(S.ang);
+  c.fillStyle='rgba(60,140,255,.22)';c.beginPath();c.arc(0,0,.95,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(.62,0);c.lineTo(-.46,.46);c.lineTo(-.2,0);c.lineTo(-.46,-.46);c.closePath();c.fill();
+  c.fillStyle='#1a73e8';c.beginPath();c.moveTo(.5,0);c.lineTo(-.36,.36);c.lineTo(-.14,0);c.lineTo(-.36,-.36);c.closePath();c.fill();
+  c.restore();
+  c.restore();
+}
 </script>
 </body></html>
