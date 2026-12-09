@@ -96,7 +96,7 @@ ol{margin:10px 0 2px 20px}li{margin:6px 0}
 </div>
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script defer src="hall-render.js?v=3"></script>
+<script defer src="hall-render-v2.js"></script>
 <script>
 /* ===== YOUR SETTINGS (same as ticket.html) ===== */
 const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
@@ -144,6 +144,7 @@ function start(data){
   $('#evS').textContent=[d,data.place].filter(Boolean).join(', ');
   LAY=data.layout?HALL.norm(data.layout):null;base=null;baseFull=false;upgrading=false;
   if(/[?&]debug=1/.test(location.search)){const l=data.layout||{},its=l.items||[];$('#evS').textContent+=' | saved v'+(l.v||'?')+', '+its.length+' items, hall-render '+(HALL.TYPES.flowers?'NEW (ok)':'OLD - replace hall-render.js')}
+  if(typeof HALL.sheetNorm!=='function'||!HALL.TYPES.flowers)note('This page is using an old hall-render file. Please tell your planner to upload hall-render-v2.js.');
   if(!HALL.TYPES.flowers)console.warn('find-seats/hall-render.js is the OLD version: new hall items are hidden. Upload the new one.');
   if(!LAY||!LAY.items.some(i=>i.type==='table')){note('The seating map is not ready yet. Please ask an usher to show you to your table.');return}
   note('');$('#sForm').hidden=false;showLast();
@@ -250,6 +251,7 @@ async function upgradeBase(){
   const b=await makeBase();
   upgrading=false;
   if(b&&mine===LAY){base=b;baseFull=true}
+  if(/[?&]debug=1/.test(location.search))$('#evS').textContent+=' | picture: '+(b?'detailed OK':'detailed FAILED (plain shapes shown)');
 }
 
 $('#begin').onclick=()=>{if(!base)base=makeSimple();openNav();upgradeBase()};
