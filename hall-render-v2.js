@@ -382,6 +382,32 @@
   }
   const nameOf = it => it.label || (it.type === 'table' ? 'a table' : TYPES[it.type].name.replace(/ \(.*\)| \/.*$/g, '').toLowerCase());
 
+  function tableRank(L, pts, targetId, total) {
+    const passed = [];
+    L.items.filter(it => it.type === 'table').forEach(it => {
+      if (it.id === targetId) { passed.push({ id: it.id, at: total }); return; }
+      let walked = 0, at = null;
+      for (let i = 1; i < pts.length && at === null; i++) {
+        const a = pts[i - 1], b = pts[i], d = Math.hypot(b.x - a.x, b.y - a.y), samples = Math.max(1, Math.ceil(d / 0.2));
+        for (let j = 0; j <= samples; j++) {
+          const t = j / samples;
+          if (inRect(it, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 1)) { at = walked + d * t; break; }
+        }
+        walked += d;
+      }
+      if (at !== null && at < total - 0.5) passed.push({ id: it.id, at });
+    });
+    passed.sort((a, b) => a.at - b.at);
+    const i = passed.findIndex(it => it.id === targetId);
+    if (i < 0 || (passed[i - 1] && passed[i].at - passed[i - 1].at < 1.2) || (passed[i + 1] && passed[i + 1].at - passed[i].at < 1.2)) return null;
+    return i + 1;
+  }
+
+  function ordinal(n) {
+    const mod100 = n % 100;
+    return n + (mod100 >= 11 && mod100 <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+  }
+
   /* route from the first Entrance to a table. Returns null when there is no entrance or table. */
   function plan(L, targetId) {
     const Tg = L.items.find(i => i.id === targetId), S = L.items.find(i => i.type === 'entrance');
@@ -462,9 +488,19 @@
       if (s.near && idx) s.where += ' at the ' + s.near;
       s.text = s.where + ' for ' + m + ' m (about ' + n + (n === 1 ? ' step)' : ' steps)');
     });
+    const first = steps[0], turn = steps.find(s => s.turn !== 'straight');
+    let guide = 'From the entrance, ';
+    if (first && first.turn !== 'straight') guide += first.turn === 'back' ? 'turn around' : 'turn ' + first.turn;
+    else if (first) guide += 'walk straight ahead for about ' + Math.max(1, Math.round(first.d)) + ' metres';
+    else guide += 'follow the blue route';
+    if (first && first.turn === 'straight' && turn) guide += ', then turn ' + (turn.turn === 'back' ? 'around' : turn.turn) + (turn.near ? ' by the ' + turn.near : '');
+    else if (first && first.turn !== 'straight' && first.near) guide += ' by the ' + first.near;
+    guide += '. ';
+    const rank = tableRank(L, pts, Tg.id, len), tableName = Tg.label || 'your assigned table';
+    guide += rank ? 'Count the tables as you pass: yours is the ' + ordinal(rank) + ' table (' + tableName + ').' : 'Follow the blue line to your assigned table, ' + tableName + '.';
     steps.push({ turn: 'end', d: 0, from: len, to: len, where: 'You have arrived', text: 'Your table is right here. Enjoy the celebration!' });
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(2) + ' ' + p.y.toFixed(2)).join(' ');
-    return { pts, len, steps, d, start, goal, fallback };
+    return { pts, len, steps, d, start, goal, fallback, guide };
   }
 
   /* ---------- guest sheet: shared by the celebrant page and the dashboard ---------- */

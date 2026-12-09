@@ -28,6 +28,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .meas{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .meas div{background:var(--card);border:1px solid var(--hair);border-radius:12px;padding:10px 4px}
 .meas b{display:block;font-size:1.15rem}.meas small{color:var(--soft);font-size:.75rem}
+.route-guide{margin-top:12px;color:var(--ink);font-weight:600}
 details{margin-top:14px;background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:12px 16px}
 summary{cursor:pointer;font-weight:600}
 ol{margin:10px 0 2px 20px}li{margin:6px 0}
@@ -75,6 +76,7 @@ ol{margin:10px 0 2px 20px}li{margin:6px 0}
   <section id="sMap" hidden>
     <div class="card hello"><b id="who"></b><span id="tbl"></span></div>
     <div class="meas" id="meas"></div>
+    <p class="route-guide" id="routeGuide"></p>
     <button class="go" id="begin" type="button" style="margin-top:14px">Show me on the map</button>
     <details id="stepsW" hidden><summary>Walking directions in words</summary><ol id="stepsL"></ol></details>
     <button class="ghost" id="back" type="button">Not you? Search again</button>
@@ -189,6 +191,7 @@ function show(g){
   $('#who').textContent='Welcome, '+g.name;
   TG=it;P=null;
   $('#begin').hidden=true;$('#meas').innerHTML='';$('#stepsW').hidden=true;
+  $('#routeGuide').textContent='';
   if(!it){
     $('#tbl').textContent=g.table_id?'Your table is not on the map yet. Please ask an usher.':'You are on the list, but no table has been assigned yet. Please ask an usher.';
     return;
@@ -198,6 +201,7 @@ function show(g){
   lastGuest={name:g.name,table_id:g.table_id,plus_ones:g.plus_ones||0,label:it.label};
   P=HALL.plan(LAY,it.id);
   if(!P){$('#tbl').textContent+='. Ask an usher to point the way.';return}
+  $('#routeGuide').textContent=P.guide;
   const steps=Math.round(P.len/LAY.step);
   $('#meas').innerHTML='<div><b>'+P.len.toFixed(1)+' m</b><small>from the door</small></div><div><b>'+steps+'</b><small>steps</small></div><div><b>'+Math.max(1,Math.round(P.len/SPEED/60*10)/10)+' min</b><small>walk</small></div>'+
     (P.fallback?'<p class="muted" style="grid-column:1/-1">Ask an usher if the route is blocked.</p>':'');
