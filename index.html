@@ -2,51 +2,55 @@
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow"><title>Find your seat</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600&family=Playfair+Display:wght@500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://wwxqphxhdrhcusvjffka.supabase.co">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <style>
 :root{--bg:#fff7fa;--card:#fff;--ink:#2a1620;--soft:#6b4a58;--hair:#f1dce5;--acc:#d6407a;--hi:#ffe4ee;--bad:#d12e5f;color-scheme:light dark}
 @media(prefers-color-scheme:dark){:root{--bg:#160a11;--card:#22111a;--ink:#ffeaf2;--soft:#d9aabf;--hair:#442234;--hi:#4a2438}}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--ink);font:15px/1.55 Montserrat,system-ui,sans-serif;min-height:100svh;padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100svh;padding:max(18px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom))}
 main{max-width:560px;margin:0 auto}
-h1{font:700 2rem/1.15 "Playfair Display",Georgia,serif;margin:6px 0 4px}
-.muted{color:var(--soft);font-size:.85rem}
+h1{font:700 2rem/1.15 Georgia,serif;margin:6px 0 4px}
+.muted{color:var(--soft);font-size:.9rem}
 .card{background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:18px;margin-top:16px}
-label{display:grid;gap:6px;font-size:.8rem;color:var(--soft);margin-bottom:12px}
-input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--hair);border-radius:12px;padding:.85em 1em;width:100%}
+label{display:grid;gap:6px;font-size:.85rem;color:var(--soft);margin-bottom:12px}
+input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--hair);border-radius:12px;padding:.9em 1em;width:100%}
 input:focus{outline:2px solid var(--acc);outline-offset:1px}
 button{font:inherit;cursor:pointer;border:0;color:inherit;background:none}
-.go{width:100%;padding:1em;border-radius:999px;background:linear-gradient(135deg,#ee6fa0,#c2275f);color:#fff;font-weight:600;letter-spacing:.08em}
+.go{width:100%;min-height:52px;padding:1em;border-radius:999px;background:linear-gradient(135deg,#ee6fa0,#c2275f);color:#fff;font-weight:600}
+.go[disabled]{opacity:.6}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-#fMsg,#note{margin-top:12px;font-weight:600;color:var(--bad);font-size:.85rem}
-.pick button{display:block;width:100%;text-align:left;padding:.9em 1em;margin-top:8px;border:1px solid var(--hair);border-radius:12px;background:var(--card)}
-.hello b{font:700 1.5rem/1.2 "Playfair Display",Georgia,serif;display:block}
-.hello span{color:var(--acc);font-weight:600}
-.ghost{margin-top:18px;width:100%;padding:.9em;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600}
+#fMsg,#note{margin-top:12px;font-weight:600;color:var(--bad);font-size:.9rem}
+.pick button{display:block;width:100%;text-align:left;min-height:48px;padding:.9em 1em;margin-top:8px;border:1px solid var(--hair);border-radius:12px;background:var(--card)}
+.hello b{font:700 1.5rem/1.2 Georgia,serif;display:block}
+.hello span{color:var(--acc);font-weight:600;font-size:1.1rem}
+.ghost{margin-top:14px;width:100%;min-height:48px;padding:.9em;border-radius:999px;border:1px solid var(--acc);color:var(--acc);font-weight:600}
 .meas{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .meas div{background:var(--card);border:1px solid var(--hair);border-radius:12px;padding:10px 4px}
-.meas b{display:block;font-size:1.15rem}.meas small{color:var(--soft);font-size:.7rem}
+.meas b{display:block;font-size:1.15rem}.meas small{color:var(--soft);font-size:.75rem}
+details{margin-top:14px;background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:12px 16px}
+summary{cursor:pointer;font-weight:600}
+ol{margin:10px 0 2px 20px}li{margin:6px 0}
+#last{border-color:var(--acc)}
 #nav{position:fixed;inset:0;z-index:50;background:#14090f;color:#fff;display:flex;flex-direction:column;touch-action:none;user-select:none}
-#nav[hidden]{display:none}
 #stage{position:absolute;inset:0;overflow:hidden;perspective:900px}
 #cv{position:absolute;left:0;top:0;width:100%;height:100%;transform-origin:50% 75%;transition:transform .6s}
 #nav.tilt #cv{transform:rotateX(48deg) scale(1.35)}
-#top{position:relative;z-index:2;margin:max(10px,env(safe-area-inset-top)) 10px 0;padding:12px 14px;border-radius:18px;background:rgba(20,9,15,.88);display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#top{position:relative;z-index:2;margin:max(10px,env(safe-area-inset-top)) 10px 0;padding:12px 14px;border-radius:18px;background:rgba(20,9,15,.9);display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #arr{font-size:3rem;line-height:1;width:60px;text-align:center;color:#7fd1ff;font-weight:700}
-#ttl{font-weight:700;font-size:1.05rem;line-height:1.25}#sub{font-size:.8rem;opacity:.8}
-#bot{position:absolute;z-index:2;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:12px 14px;border-radius:20px;background:rgba(20,9,15,.92);box-shadow:0 -8px 24px rgba(0,0,0,.4)}
+#ttl{font-weight:700;font-size:1.1rem;line-height:1.25}#sub{font-size:.85rem;opacity:.85}
+#bot{position:absolute;z-index:2;left:10px;right:10px;bottom:max(10px,env(safe-area-inset-bottom));padding:12px 14px;border-radius:20px;background:rgba(20,9,15,.94);box-shadow:0 -8px 24px rgba(0,0,0,.4)}
 #eta{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-#eta b{font-size:1.5rem}#eta span{opacity:.85;font-size:.85rem}
+#eta b{font-size:1.4rem}#eta span{opacity:.85;font-size:.85rem}
 #prog{height:5px;border-radius:5px;background:rgba(255,255,255,.2);margin:8px 0 10px;overflow:hidden}#prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4aa8ff,#a35cff)}
 .row{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.row button{padding:.7em .2em;border-radius:14px;background:rgba(255,255,255,.12);font-size:.74rem;font-weight:600}
+.row button{min-height:46px;padding:.6em .2em;border-radius:14px;background:rgba(255,255,255,.14);font-size:.8rem;font-weight:600}
 .row button.on{background:#fff;color:#14090f}
 .row button.main{background:linear-gradient(135deg,#ee6fa0,#c2275f)}
-#hint{position:absolute;z-index:2;left:50%;top:150px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.7);font-size:.8rem;text-align:center;max-width:86%}
+.lnk{display:block;margin:8px auto 0;font-size:.8rem;opacity:.8;text-decoration:underline}
+#hint{position:absolute;z-index:2;left:50%;top:150px;transform:translateX(-50%);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.75);font-size:.85rem;text-align:center;max-width:88%}
 #hint:empty{display:none}
-#x{position:absolute;z-index:3;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 96px);width:40px;height:40px;border-radius:50%;background:rgba(20,9,15,.88);font-size:1.3rem}
+#x{position:absolute;z-index:3;right:12px;top:calc(max(10px,env(safe-area-inset-top)) + 100px);width:44px;height:44px;border-radius:50%;background:rgba(20,9,15,.9);font-size:1.4rem}
 [hidden]{display:none!important}
 </style></head><body>
 <main>
@@ -55,10 +59,14 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <p id="note" hidden></p>
 
   <section id="sForm" hidden>
+    <div class="card hello" id="last" hidden>
+      <b id="lastN"></b><span id="lastT"></span>
+      <button class="go" id="lastGo" type="button" style="margin-top:12px">Show my table</button>
+    </div>
     <form class="card" id="f" autocomplete="off">
       <label>Your name<input id="nm" maxlength="60" placeholder="e.g. Adaeze Okonkwo" required></label>
       <label>Phone number (optional, helps if names are alike)<input id="ph" type="tel" inputmode="tel" maxlength="20" placeholder="0803 000 0000"></label>
-      <button class="go" type="submit">Show me my table</button>
+      <button class="go" id="go" type="submit">Show me my table</button>
       <p id="fMsg" role="status" aria-live="polite"></p>
       <div class="pick" id="pick"></div>
     </form>
@@ -67,7 +75,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
   <section id="sMap" hidden>
     <div class="card hello"><b id="who"></b><span id="tbl"></span></div>
     <div class="meas" id="meas"></div>
-    <button class="go" id="begin" type="button" style="margin-top:14px">Start walking guide</button>
+    <button class="go" id="begin" type="button" style="margin-top:14px">Show me on the map</button>
+    <details id="stepsW" hidden><summary>Walking directions in words</summary><ol id="stepsL"></ol></details>
     <button class="ghost" id="back" type="button">Not you? Search again</button>
   </section>
 </main>
@@ -75,67 +84,102 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 <div id="nav" hidden>
   <div id="stage"><canvas id="cv"></canvas></div>
   <div id="top"><div id="arr">&uarr;</div><div><div id="ttl"></div><div id="sub"></div></div></div>
-  <button id="x" type="button" aria-label="Close guide">&times;</button>
+  <button id="x" type="button" aria-label="Close map">&times;</button>
   <div id="hint"></div>
   <div id="bot">
     <div id="eta"><b id="etaT"></b><span id="etaD"></span></div>
     <div id="prog"><i id="progI"></i></div>
-    <div class="row"><button id="bGo" class="main" type="button">Pause</button><button id="bWalk" type="button">Walk with me</button><button id="bView" type="button">Close-up</button><button id="bMore" type="button">3D</button></div>
-    <div class="row" style="margin-top:6px"><button id="bVoice" type="button">Voice off</button><button id="bBack" type="button">Restart</button><button id="bZi" type="button">Zoom +</button><button id="bZo" type="button">Zoom &minus;</button></div>
+    <div class="row"><button id="bGo" class="main" type="button">Play</button><button id="bView" type="button">Close-up</button><button id="bZi" type="button">Zoom +</button><button id="bZo" type="button">Zoom &minus;</button></div>
+    <div class="row" id="row2" style="margin-top:6px" hidden><button id="bWalk" type="button">Walk with me</button><button id="bTilt" type="button">3D</button><button id="bVoice" type="button">Voice off</button><button id="bBack" type="button">Restart</button></div>
+    <button class="lnk" id="bMoreT" type="button">More options</button>
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="hall-render.js?v=2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script defer src="hall-render.js?v=3"></script>
 <script>
 /* ===== YOUR SETTINGS (same as ticket.html) ===== */
 const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3eHFwaHhoZHJoY3VzdmpmZmthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDMxMTYsImV4cCI6MjEwOTE3OTExNn0.Ltw3iL2EeX3E-utG66gRE2r-MtBeNQ1IJEhpy4mY730';
 /* ================================================ */
-/* ================================================ */
 const $=s=>document.querySelector(s);
 const slug=(new URLSearchParams(location.search).get('e')||'').toLowerCase().trim();
 const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SPEED=1.1; /* metres per second, an easy walking pace */
-let sb=null,LAY=null,P=null,TG=null,base=null,raf=0;
+const SPEED=1.1;
+const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+const timeout=(p,ms)=>Promise.race([Promise.resolve(p),new Promise((_,r)=>setTimeout(()=>r(new Error('timeout')),ms))]);
+const idle=f=>(window.requestIdleCallback||(g=>setTimeout(g,300)))(f);
+let sb=null,LAY=null,P=null,TG=null,base=null,baseFull=false,upgrading=false,raf=0,lastGuest=null;
 const note=t=>{const n=$('#note');n.textContent=t;n.hidden=!t};
+const hallKey='fs-hall-'+slug,lastKey='fs-last-'+slug;
 
-(async()=>{
-  if(!slug||!window.supabase||typeof HALL==='undefined'){note('This link is not valid. Please scan the QR code at the entrance again.');return}
-  sb=supabase.createClient(SB_URL,SB_KEY);
+window.addEventListener('DOMContentLoaded',init);
+async function init(){
+  if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
+    navigator.serviceWorker.register('sw.js?v=1').then(()=>{
+      const urls=[location.href.split('#')[0]].concat(performance.getEntriesByType('resource').map(r=>r.name)).filter(u=>/^https?:/.test(u)&&!/\.supabase\.(co|in)/.test(u));
+      navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage({type:'precache',urls})}).catch(()=>{});
+    }).catch(()=>{});
+  }
+  if(!slug||typeof HALL==='undefined'){note('This link is not valid. Please scan the QR code at the entrance again.');return}
+  try{lastGuest=JSON.parse(LS.get(lastKey)||'null')}catch(e){lastGuest=null}
+  let cached=null;try{cached=(JSON.parse(LS.get(hallKey)||'null')||{}).data||null}catch(e){}
+  if(cached)start(cached);
+  if(window.supabase)sb=supabase.createClient(SB_URL,SB_KEY);
+  if(!sb){if(!cached)note('Could not load. Please check your internet and scan the QR code again.');return}
   try{
-    const {data,error}=await sb.rpc('hall_public',{p_slug:slug});
+    const {data,error}=await timeout(sb.rpc('hall_public',{p_slug:slug}),9000);
     if(error)throw error;
-    if(!data){note('We could not find this event. Please ask an usher.');return}
-    $('#evT').textContent=data.title||'Find your seat';
-    const d=data.event_date?new Date(data.event_date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}):'';
-    $('#evS').textContent=[d,data.place].filter(Boolean).join(', ');
-    LAY=data.layout?HALL.norm(data.layout):null;
-    if(/[?&]debug=1/.test(location.search)){const l=data.layout||{},its=l.items||[];$('#evS').textContent+=' | saved design v'+(l.v||'?')+', '+its.length+' items, flowers '+its.some(i=>i.flower||i.fc)+', floor '+(l.floorStyle||'none')}
-    if(!LAY||!LAY.items.some(i=>i.type==='table')){note('The seating map is not ready yet. Please ask an usher to show you to your table.');return}
-    $('#sForm').hidden=false;
-  }catch(e){note('Could not load. Check your internet and scan the QR code again.')}
-})();
+    if(!data){if(!cached)note('We could not find this event. Please ask an usher.');return}
+    LS.set(hallKey,JSON.stringify({t:Date.now(),data}));
+    if(!cached||JSON.stringify(cached.layout)!==JSON.stringify(data.layout)){if($('#sMap').hidden)start(data)}
+  }catch(e){
+    if(!cached)note(navigator.onLine===false?'You are offline. Connect once to open the map; after that it also works without internet.':'Could not load. Please check your internet and try again.');
+  }
+}
 
+function start(data){
+  $('#evT').textContent=data.title||'Find your seat';
+  const d=data.event_date?new Date(data.event_date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}):'';
+  $('#evS').textContent=[d,data.place].filter(Boolean).join(', ');
+  LAY=data.layout?HALL.norm(data.layout):null;base=null;baseFull=false;upgrading=false;
+  if(/[?&]debug=1/.test(location.search)){const l=data.layout||{},its=l.items||[];$('#evS').textContent+=' | saved v'+(l.v||'?')+', '+its.length+' items, hall-render '+(HALL.TYPES.flowers?'NEW (ok)':'OLD - replace hall-render.js')}
+  if(!HALL.TYPES.flowers)console.warn('find-seats/hall-render.js is the OLD version: new hall items are hidden. Upload the new one.');
+  if(!LAY||!LAY.items.some(i=>i.type==='table')){note('The seating map is not ready yet. Please ask an usher to show you to your table.');return}
+  note('');$('#sForm').hidden=false;showLast();
+}
+function showLast(){
+  const box=$('#last');
+  if(!lastGuest||!lastGuest.name){box.hidden=true;return}
+  box.hidden=false;$('#lastN').textContent='Welcome back, '+lastGuest.name;
+  $('#lastT').textContent=lastGuest.label?'You are at '+lastGuest.label:'';
+}
+$('#lastGo').onclick=()=>{if(lastGuest)show(lastGuest,true)};
+
+const offMsg=()=>(navigator.onLine===false?'No internet right now. ':'The connection is slow. ')+(lastGuest?'Tap "Show my table" above, or try again.':'Please try again in a moment, or ask an usher.');
 $('#f').addEventListener('submit',async e=>{
   e.preventDefault();
   const name=$('#nm').value.trim(),phone=$('#ph').value.trim(),digits=phone.replace(/\D/g,'');
-  const msg=$('#fMsg'),pick=$('#pick');msg.textContent='';pick.innerHTML='';
+  const msg=$('#fMsg'),pick=$('#pick');msg.textContent='';pick.innerHTML='';msg.style.color='';
   if(name.length<3&&digits.length<7){msg.textContent='Please type at least 3 letters of your name.';return}
-  msg.style.color='var(--soft)';msg.textContent='Looking for you...';
+  if(!sb){msg.textContent=offMsg();return}
+  const btn=$('#go');btn.disabled=true;msg.style.color='var(--soft)';msg.textContent='Looking for you...';
   const args={p_slug:slug,p_name:name,p_phone:phone};
-  const [a,b]=await Promise.all([sb.rpc('find_my_seat',args),sb.rpc('sheet_find_seat',args).then(r=>r,()=>({error:1}))]);
-  msg.style.color='';
-  if(a.error&&(b.error||!Array.isArray(b.data))){msg.textContent='Something went wrong. Please try again.';return}
-  const seen=new Set(),list=[];
-  [].concat(Array.isArray(a.data)?a.data:[],Array.isArray(b.data)?b.data:[]).forEach(g=>{
-    const k=String(g.name||'').trim().toLowerCase()+'|'+(g.table_id??'');
-    if(!seen.has(k)){seen.add(k);list.push(g)}
-  });
-  if(!list.length){msg.textContent='We could not find that name. Try fewer letters, or add your phone number.';return}
-  if(list.length===1)return show(list[0]);
-  msg.style.color='var(--soft)';msg.textContent='Which one is you?';
-  list.forEach(g=>{const b=document.createElement('button');b.type='button';b.textContent=g.name;b.onclick=()=>show(g);pick.appendChild(b)});
+  try{
+    const [a,b]=await timeout(Promise.all([sb.rpc('find_my_seat',args),Promise.resolve(sb.rpc('sheet_find_seat',args)).then(r=>r,()=>({error:1}))]),9000);
+    msg.style.color='';
+    if(a.error&&(b.error||!Array.isArray(b.data))){msg.textContent='Something went wrong. Please try again.';return}
+    const seen=new Set(),list=[];
+    [].concat(Array.isArray(a.data)?a.data:[],Array.isArray(b.data)?b.data:[]).forEach(g=>{
+      const k=String(g.name||'').trim().toLowerCase()+'|'+(g.table_id??'');
+      if(!seen.has(k)){seen.add(k);list.push(g)}
+    });
+    if(!list.length){msg.textContent='We could not find that name. Try fewer letters, or add your phone number.';return}
+    if(list.length===1)return show(list[0]);
+    msg.style.color='var(--soft)';msg.textContent='Which one is you?';
+    list.forEach(g=>{const b=document.createElement('button');b.type='button';b.textContent=g.name;b.onclick=()=>show(g);pick.appendChild(b)});
+  }catch(err){msg.style.color='';msg.textContent=offMsg()}
+  finally{btn.disabled=false}
 });
 
 function show(g){
@@ -143,52 +187,75 @@ function show(g){
   $('#sForm').hidden=true;$('#sMap').hidden=false;
   $('#who').textContent='Welcome, '+g.name;
   TG=it;P=null;
-  $('#begin').hidden=true;$('#meas').innerHTML='';
+  $('#begin').hidden=true;$('#meas').innerHTML='';$('#stepsW').hidden=true;
   if(!it){
     $('#tbl').textContent=g.table_id?'Your table is not on the map yet. Please ask an usher.':'You are on the list, but no table has been assigned yet. Please ask an usher.';
     return;
   }
   $('#tbl').textContent='You are at '+it.label+(g.plus_ones?' (seats for '+(1+g.plus_ones)+')':'');
+  LS.set(lastKey,JSON.stringify({name:g.name,table_id:g.table_id,plus_ones:g.plus_ones||0,label:it.label}));
+  lastGuest={name:g.name,table_id:g.table_id,plus_ones:g.plus_ones||0,label:it.label};
   P=HALL.plan(LAY,it.id);
   if(!P){$('#tbl').textContent+='. Ask an usher to point the way.';return}
   const steps=Math.round(P.len/LAY.step);
   $('#meas').innerHTML='<div><b>'+P.len.toFixed(1)+' m</b><small>from the door</small></div><div><b>'+steps+'</b><small>steps</small></div><div><b>'+Math.max(1,Math.round(P.len/SPEED/60*10)/10)+' min</b><small>walk</small></div>'+
     (P.fallback?'<p class="muted" style="grid-column:1/-1">Ask an usher if the route is blocked.</p>':'');
+  $('#stepsL').innerHTML=P.steps.map(s=>'<li>'+HALL.esc(s.text)+'</li>').join('');$('#stepsW').hidden=false;
   $('#begin').hidden=false;
+  if(!base)base=makeSimple();
+  idle(upgradeBase);          /* the detailed picture is prepared quietly in the background */
 }
-$('#back').onclick=()=>{closeNav();$('#sMap').hidden=true;$('#sForm').hidden=false;$('#pick').innerHTML='';$('#fMsg').textContent='';$('#nm').focus()};
+$('#back').onclick=()=>{closeNav();$('#sMap').hidden=true;$('#sForm').hidden=false;$('#pick').innerHTML='';$('#fMsg').textContent='';showLast();$('#nm').focus()};
 
-/* ===================== the walking guide ===================== */
+/* ===================== the map ===================== */
 const cv=$('#cv'),cx=cv.getContext('2d');
-let S=null;           /* walking state */
-let W=0,H=0,dpr=1;
-function size(){dpr=Math.min(2.5,window.devicePixelRatio||1);const r=$('#stage').getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
+let S=null,W=0,H=0,dpr=1;
+function size(){dpr=Math.min(2,window.devicePixelRatio||1);const r=$('#stage').getBoundingClientRect();W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr)}
 window.addEventListener('resize',()=>{if(S)size()});
 
-/* the hall is drawn once as a big picture, then the camera moves over it */
+/* instant plain map (shapes and colours only) so nobody waits */
+function makeSimple(){
+  const L=LAY,ppm=Math.min(40,1400/Math.max(L.w,L.h)),c=document.createElement('canvas');
+  c.width=Math.round(L.w*ppm);c.height=Math.round(L.h*ppm);
+  const x=c.getContext('2d');x.scale(ppm,ppm);
+  x.fillStyle=L.floor;x.fillRect(0,0,L.w,L.h);
+  x.strokeStyle=L.wall;x.lineWidth=.3;x.strokeRect(.15,.15,L.w-.3,L.h-.3);
+  L.items.slice().sort((a,b)=>HALL.TYPES[a.type].z-HALL.TYPES[b.type].z).forEach(it=>{
+    const T=HALL.TYPES[it.type];if(it.type==='label')return;
+    const tb=it.type==='table',round=tb?it.shape==='round':(it.shape==='round'||T.shape==='ellipse');
+    x.save();x.translate(it.x,it.y);x.rotate((it.rot||0)*Math.PI/180);
+    if(tb){x.fillStyle='#c9a04e';HALL.chairs(it).forEach(p=>{x.beginPath();x.arc(p[0],p[1],.2,0,7);x.fill()})}
+    x.fillStyle=it.color||(tb?L.cloth:T.color)||'#cccccc';
+    if(round){x.beginPath();x.ellipse(0,0,it.w/2,it.h/2,0,0,7);x.fill();if(tb){x.strokeStyle='#c9a04e';x.lineWidth=.06;x.stroke()}}
+    else{x.fillRect(-it.w/2,-it.h/2,it.w,it.h);if(tb){x.strokeStyle='#c9a04e';x.lineWidth=.06;x.strokeRect(-it.w/2,-it.h/2,it.w,it.h)}}
+    x.restore();
+  });
+  return c;
+}
+/* the full designed picture, kept to a size phones can handle */
 function makeBase(){
   return new Promise(res=>{
-    const L=LAY,ppm=Math.max(20,Math.min(110,4096/Math.max(L.w,L.h),Math.sqrt(11e6/(L.w*L.h))));
-    const img=new Image(),t=setTimeout(()=>res(null),12000);
+    const L=LAY,low=(navigator.deviceMemory&&navigator.deviceMemory<=2)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4);
+    const maxSide=low?1600:2400,maxPx=low?2.2e6:4.5e6;
+    const ppm=Math.max(14,Math.min(80,maxSide/Math.max(L.w,L.h),Math.sqrt(maxPx/(L.w*L.h))));
+    const img=new Image(),t=setTimeout(()=>res(null),15000);
     img.onload=()=>{clearTimeout(t);try{const c=document.createElement('canvas');c.width=Math.round(L.w*ppm);c.height=Math.round(L.h*ppm);c.getContext('2d').drawImage(img,0,0,c.width,c.height);res(c)}catch(e){res(null)}};
     img.onerror=()=>{clearTimeout(t);res(null)};
     img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(HALL.svg(L,{px:ppm,labels:false}));
   });
 }
+async function upgradeBase(){
+  if(baseFull||upgrading||!LAY)return;
+  upgrading=true;const mine=LAY;
+  const b=await makeBase();
+  upgrading=false;
+  if(b&&mine===LAY){base=b;baseFull=true}
+}
 
-$('#begin').onclick=async()=>{
-  $('#begin').disabled=true;$('#begin').textContent='Preparing the map...';
-  if(!base)base=await makeBase();
-  $('#begin').disabled=false;$('#begin').textContent='Start walking guide';
-  openNav();
-};
+$('#begin').onclick=()=>{if(!base)base=makeSimple();openNav();upgradeBase()};
 
 const seg=[];
-function prep(){
-  seg.length=0;let c=0;
-  for(let i=1;i<P.pts.length;i++){const a=P.pts[i-1],b=P.pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);seg.push({a,b,d,from:c,ang:Math.atan2(b.y-a.y,b.x-a.x)});c+=d}
-  return c;
-}
+function prep(){seg.length=0;let c=0;for(let i=1;i<P.pts.length;i++){const a=P.pts[i-1],b=P.pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);seg.push({a,b,d,from:c,ang:Math.atan2(b.y-a.y,b.x-a.x)});c+=d}return c}
 function at(s){
   s=Math.max(0,Math.min(P.len,s));
   for(const q of seg){if(s<=q.from+q.d||q===seg[seg.length-1]){const t=q.d?(s-q.from)/q.d:0;return{x:q.a.x+(q.b.x-q.a.x)*t,y:q.a.y+(q.b.y-q.a.y)*t,ang:q.ang}}}
@@ -200,28 +267,22 @@ const GLYPH={left:'\u2190',right:'\u2192',straight:'\u2191',back:'\u21BA',end:'\
 function openNav(){
   prep();$('#nav').hidden=false;size();
   const p0=at(0);
-  S={s:0,goal:0,auto:!reduce,walk:false,view:'follow',tilt:false,voice:false,idx:-1,cam:{x:p0.x,y:p0.y,h:p0.ang,z:0},px:0,py:0,last:0,done:false,steps:0,spoken:-1,mx:0,lastStep:0,motionOn:false,seenMotion:false};
-  S.cam.z=Math.max(30,Math.min(90,W/12));
-  $('#nav').hidden=false;$('#nav').classList.remove('tilt');document.body.style.overflow='hidden';
-  ['#bWalk','#bView','#bMore','#bVoice'].forEach(b=>$(b).classList.remove('on'));
-  $('#bVoice').textContent='Voice off';$('#bGo').textContent=S.auto?'Pause':'Play';
-  /* start with the whole hall, the same way the planner drew it, so the guest sees where everything is */
-  S.view='over';S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.52)/LAY.h)*.96;
+  S={s:0,goal:0,auto:false,walk:false,view:'over',tilt:false,voice:false,idx:-1,cam:{x:p0.x,y:p0.y,h:p0.ang,z:Math.max(30,Math.min(90,W/12))},px:0,py:0,last:0,done:false,steps:0,mx:0,lastStep:0,seenMotion:false,ox:0,oy:0,oz:Math.min(W/LAY.w,(H*.52)/LAY.h)*.96};
+  $('#nav').classList.remove('tilt');document.body.style.overflow='hidden';
+  ['#bWalk','#bTilt','#bVoice'].forEach(b=>$(b).classList.remove('on'));
+  $('#bVoice').textContent='Voice off';$('#bGo').textContent='Play';$('#row2').hidden=true;$('#bMoreT').textContent='More options';
   $('#bView').textContent='Close-up';$('#bView').classList.add('on');
-  hint('This is the whole hall. Tap Close-up to follow the line while you walk.',6000);
+  hint('Follow the blue line from the door to your table. Tap Play to watch the walk.',8000);
   cancelAnimationFrame(raf);S.last=performance.now();raf=requestAnimationFrame(tick);
 }
-function closeNav(){
-  cancelAnimationFrame(raf);stopMotion();
-  try{speechSynthesis.cancel()}catch(e){}
-  $('#nav').hidden=true;document.body.style.overflow='';S=null;
-}
+function closeNav(){cancelAnimationFrame(raf);stopMotion();try{speechSynthesis.cancel()}catch(e){}$('#nav').hidden=true;document.body.style.overflow='';S=null}
 $('#x').onclick=closeNav;
 let hT=0;function hint(t,ms){$('#hint').textContent=t;clearTimeout(hT);if(t)hT=setTimeout(()=>{$('#hint').textContent=''},ms||5000)}
+$('#bMoreT').onclick=()=>{const r=$('#row2');r.hidden=!r.hidden;$('#bMoreT').textContent=r.hidden?'More options':'Fewer options'};
 
 $('#bGo').onclick=()=>{if(!S)return;if(S.done){S.s=S.goal=0;S.done=false;S.idx=-1}S.auto=!S.auto;if(S.auto&&S.walk)toggleWalk();$('#bGo').textContent=S.auto?'Pause':'Play'};
-$('#bBack').onclick=()=>{if(!S)return;S.s=S.goal=0;S.done=false;S.idx=-1;S.spoken=-1;S.auto=true;if(S.walk)toggleWalk();$('#bGo').textContent='Pause'};
-$('#bMore').onclick=()=>{if(!S)return;S.tilt=!S.tilt;$('#nav').classList.toggle('tilt',S.tilt);$('#bMore').classList.toggle('on',S.tilt)};
+$('#bBack').onclick=()=>{if(!S)return;S.s=S.goal=0;S.done=false;S.idx=-1;S.auto=true;if(S.walk)toggleWalk();$('#bGo').textContent='Pause'};
+$('#bTilt').onclick=()=>{if(!S)return;S.tilt=!S.tilt;$('#nav').classList.toggle('tilt',S.tilt);$('#bTilt').classList.toggle('on',S.tilt)};
 $('#bView').onclick=()=>{if(!S)return;S.view=S.view==='follow'?'over':'follow';$('#bView').classList.toggle('on',S.view==='over');$('#bView').textContent=S.view==='over'?'Close-up':'Whole hall';
   if(S.view==='over'){S.ox=0;S.oy=0;S.oz=Math.min(W/LAY.w,(H*.52)/LAY.h)*.96;hint('Drag to move the map. Pinch or use Zoom to enlarge.')}
   else hint('The map turns so that straight ahead is always up.')};
@@ -230,36 +291,32 @@ function zoomBy(k){if(!S)return;if(S.view==='over')S.oz=Math.max(4,Math.min(160,
 $('#bVoice').onclick=()=>{
   if(!S)return;if(!('speechSynthesis' in window)){hint('Voice is not available on this phone.');return}
   S.voice=!S.voice;$('#bVoice').textContent=S.voice?'Voice on':'Voice off';$('#bVoice').classList.toggle('on',S.voice);
-  try{speechSynthesis.cancel()}catch(e){}if(S.voice){S.spoken=-1}
+  try{speechSynthesis.cancel()}catch(e){}
 };
 function say(t){if(!S||!S.voice)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.speak(u)}catch(e){}}
 
-/* ---- walk with me: counts your steps with the phone's motion sensor ---- */
 async function toggleWalk(){
   if(!S)return;
   if(S.walk){stopMotion();S.walk=false;$('#bWalk').classList.remove('on');S.auto=true;$('#bGo').textContent='Pause';return}
-  if(typeof DeviceMotionEvent==='undefined'){hint('This phone cannot count steps. The guide will walk for you.');return}
-  try{if(typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){hint('Motion was not allowed, so the guide will walk for you.');return}}}catch(e){hint('Motion was not allowed.');return}
+  if(typeof DeviceMotionEvent==='undefined'){hint('This phone cannot count steps. Use Play instead.');return}
+  try{if(typeof DeviceMotionEvent.requestPermission==='function'){const r=await DeviceMotionEvent.requestPermission();if(r!=='granted'){hint('Motion was not allowed. Use Play instead.');return}}}catch(e){hint('Motion was not allowed.');return}
   S.walk=true;S.auto=false;S.seenMotion=false;S.goal=S.s;$('#bWalk').classList.add('on');$('#bGo').textContent='Play';
   window.addEventListener('devicemotion',onMotion);
   hint('Hold the phone in front of you and walk. Each step moves you ahead.',6000);
-  setTimeout(()=>{if(S&&S.walk&&!S.seenMotion){toggleWalk();hint('No motion was detected, so the guide will walk for you.')}},3500);
+  setTimeout(()=>{if(S&&S.walk&&!S.seenMotion){toggleWalk();hint('No motion was detected. Use Play instead.')}},3500);
 }
 $('#bWalk').onclick=toggleWalk;
 function stopMotion(){window.removeEventListener('devicemotion',onMotion)}
 let lp=9.8;
 function onMotion(e){
-  const a=e.accelerationIncludingGravity;if(!a||a.x==null)return;
+  const a=e.accelerationIncludingGravity;if(!a||a.x==null||!S)return;
   S.seenMotion=true;
-  const m=Math.hypot(a.x,a.y,a.z);lp=lp*.8+m*.2;           /* smooth */
+  lp=lp*.8+Math.hypot(a.x,a.y,a.z)*.2;
   const now=performance.now();
   if(lp>11&&now-S.lastStep>350&&S.walk&&!S.done){S.lastStep=now;S.goal=Math.min(P.len,S.goal+LAY.step);S.steps++}
 }
-
-/* tap a step to restart from there (fixes a guide that has drifted) */
 $('#top').onclick=()=>{if(!S)return;const st=P.steps[Math.max(0,S.idx)];if(st){S.s=S.goal=st.from;S.done=false;hint('Position reset to the start of this step.')}};
 
-/* drag and pinch on the overview */
 const ptr=new Map();let pd=0;
 $('#stage').addEventListener('pointerdown',e=>{ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});pd=0});
 $('#stage').addEventListener('pointermove',e=>{
@@ -273,20 +330,20 @@ $('#stage').addEventListener('pointermove',e=>{
 
 function tick(t){
   raf=requestAnimationFrame(tick);
-  if(!S||document.hidden){if(S)S.last=t;return}
+  if(!S||document.hidden)return;
+  if(t-S.last<30)return;                       /* about 30 pictures a second: lighter on batteries */
   const dt=Math.min(.1,(t-S.last)/1000);S.last=t;
-  if(S.auto&&!S.done){S.goal=Math.min(P.len,S.goal+SPEED*dt)}
+  if(base&&baseFull!==S.wasFull){S.wasFull=baseFull}
+  if(S.auto&&!S.done)S.goal=Math.min(P.len,S.goal+SPEED*dt);
   S.s+=(S.goal-S.s)*Math.min(1,dt*(S.walk?5:20));
   if(Math.abs(S.goal-S.s)<.002)S.s=S.goal;
-  if(S.s>=P.len-.05&&!S.done){S.done=true;S.auto=false;$('#bGo').textContent='Again';say('You have arrived. Enjoy the celebration.');if(navigator.vibrate)try{navigator.vibrate([120,60,120])}catch(e){}}
+  if(S.s>=P.len-.05&&!S.done&&S.goal>0){S.done=true;S.auto=false;$('#bGo').textContent='Again';say('You have arrived. Enjoy the celebration.');if(navigator.vibrate)try{navigator.vibrate([120,60,120])}catch(e){}}
   update(dt);draw();
 }
-
 function update(dt){
   const i=Math.max(0,P.steps.findIndex(s=>S.s<=s.to+.001));
   const st=P.steps[i]||P.steps[P.steps.length-1],nx=P.steps[i+1];
   const left=Math.max(0,st.to-S.s),rem=Math.max(0,P.len-S.s);
-  /* like a car guide: say how far to the next turn, and which way */
   let arrow,title,sub;
   const m=Math.max(1,Math.round(left)),stp=Math.max(1,Math.round(left/LAY.step));
   if(st.turn==='end'||rem<.8){arrow='\u2605';title='You have arrived';sub='Your table is right here'}
@@ -321,18 +378,14 @@ function draw(){
   c.save();c.translate(ox,oy);c.rotate(rot);c.scale(scale,scale);c.translate(-fx,-fy);
   if(base)c.drawImage(base,0,0,L.w,L.h);else{c.fillStyle=L.floor;c.fillRect(0,0,L.w,L.h)}
   c.lineCap='round';c.lineJoin='round';
-  const path=(from,to)=>{c.beginPath();let first=true;
-    const a=at(from);c.moveTo(a.x,a.y);
+  const path=(from,to)=>{c.beginPath();const a=at(from);c.moveTo(a.x,a.y);
     seg.forEach(q=>{if(q.from+q.d<=from||q.from>=to)return;const e=q.from+q.d<=to?q.b:at(to);c.lineTo(e.x,e.y)});c.stroke()};
-  /* road: white edge, blue line; the part you walked fades */
   c.strokeStyle='#fff';c.lineWidth=.62;path(0,P.len);
   c.strokeStyle=L.p1;c.lineWidth=.38;path(S.s,P.len);
   c.strokeStyle='rgba(120,130,150,.9)';c.lineWidth=.34;if(S.s>0)path(0,S.s);
-  /* the places where you turn */
   P.pts.slice(1,-1).forEach(q=>{c.fillStyle='#fff';c.beginPath();c.arc(q.x,q.y,.3,0,7);c.fill();c.fillStyle=L.p1;c.beginPath();c.arc(q.x,q.y,.18,0,7);c.fill()});
-  /* upright labels and the goal */
   const up=-rot;
-  const txt=(s,x,y,sz,fill)=>{c.save();c.translate(x,y);c.rotate(up);c.font='700 '+sz+'px Montserrat,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=sz*.26;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(s,0,0);c.fillStyle=fill;c.fillText(s,0,0);c.restore()};
+  const txt=(s,x,y,sz,fill)=>{c.save();c.translate(x,y);c.rotate(up);c.font='700 '+sz+'px system-ui,Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=sz*.26;c.strokeStyle='rgba(255,255,255,.92)';c.strokeText(s,0,0);c.fillStyle=fill;c.fillText(s,0,0);c.restore()};
   L.items.forEach(it=>{
     if(it.type==='table'){txt(it.label,it.x,it.y,Math.min(.55,Math.max(.3,Math.min(it.w,it.h)*.18)),'#2a1620');return}
     if(!LABEL_TYPES.has(it.type)&&!it.label)return;
@@ -342,9 +395,9 @@ function draw(){
     const pulse=reduce?0:(performance.now()%1500)/1500;
     c.fillStyle=L.p2;c.globalAlpha=.35*(1-pulse);c.beginPath();c.arc(TG.x,TG.y,Math.max(TG.w,TG.h)/2+.4+pulse*1.6,0,7);c.fill();c.globalAlpha=1;
     c.strokeStyle=L.p2;c.lineWidth=.16;c.beginPath();c.arc(TG.x,TG.y,Math.max(TG.w,TG.h)/2+.45,0,7);c.stroke();
-    txt('YOUR TABLE',TG.x,TG.y-Math.max(TG.w,TG.h)/2-1,.6,L.p2);
+    txt('YOUR TABLE',TG.x,TG.y-Math.max(TG.w,TG.h)/2-1,.7,L.p2);
   }
-  /* you: a blue arrow that points where you walk */
+  if(S.s<.5)txt('START: THE DOOR',P.start.x,P.start.y+1.2,.5,'#1a73e8');
   c.save();c.translate(S.px,S.py);c.rotate(S.ang);
   c.fillStyle='rgba(60,140,255,.22)';c.beginPath();c.arc(0,0,.95,0,7);c.fill();
   c.fillStyle='#fff';c.beginPath();c.moveTo(.62,0);c.lineTo(-.46,.46);c.lineTo(-.2,0);c.lineTo(-.46,-.46);c.closePath();c.fill();
