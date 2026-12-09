@@ -54,8 +54,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 </main>
 <div id="status" role="status" aria-live="polite">Loading...</div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="hall-render.js?v=2"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script defer src="hall-render-v2.js"></script>
 <script>
 /* ===== YOUR SETTINGS (same as index.html) ===== */
 const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
@@ -72,45 +72,50 @@ const say=(t,c)=>{const s=$('#status');s.textContent=t;s.style.color=c?'var(--'+
 const dirty=()=>!same(doc,base);
 const keep=()=>{try{dirty()?localStorage.setItem(DRAFT,JSON.stringify({doc,base})):localStorage.removeItem(DRAFT)}catch(e){}};
 
-(async()=>{
-  if(!token||!window.supabase||typeof HALL==='undefined'){say('This link is not valid. Ask your planner for a new one.','bad');return}
-  sb=supabase.createClient(SB_URL,SB_KEY);
-  const {data,error}=await sb.rpc('sheet_public_load',{p_token:token});
-  if(error){say('Could not load. Check your internet and open the link again.','bad');return}
-  if(!data){say('This link no longer works. Ask your planner for a new one.','bad');return}
-  $('#title').textContent=(data.title||'Event')+' : guest list';
-  $('#sub').textContent=[data.date,data.place].filter(Boolean).join(', ');
-  base=norm(data.doc);doc=copy(base);ver=data.version;open=data.open;
-  try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d&&open)doc=HALL.sheetMerge(norm(d.base),norm(d.doc),base)}catch(e){}
-  $('#app').hidden=false;render();
-  if(dirty())later();else say(open?'Everything is saved':'The planner has closed this list. You can read it but not change it.',open?'ok':'bad');
-  setInterval(refresh,20000);
-})();
+window.addEventListener('DOMContentLoaded',async()=>{
+  try{
+    if(!token||!window.supabase||typeof HALL==='undefined'){say('This link is not valid, or the page could not load. Check your internet and try again.','bad');return}
+    if(typeof HALL.sheetNorm!=='function'){say('This page is using an old hall-render file. Please tell your planner to upload hall-render-v2.js.','bad');return}
+    sb=supabase.createClient(SB_URL,SB_KEY);
+    const {data,error}=await sb.rpc('sheet_public_load',{p_token:token});
+    if(error){say('Could not load. Check your internet and open the link again.','bad');return}
+    if(!data){say('This link no longer works. Ask your planner for a new one.','bad');return}
+    let when='';try{when=data.date?new Date(data.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}):''}catch(e){}
+    $('#title').textContent=(data.title||'Event')+' : guest list';
+    $('#sub').textContent=[when,data.place].filter(Boolean).join(', ');
+    base=norm(data.doc);doc=copy(base);ver=data.version;open=data.open;
+    try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d&&open)doc=HALL.sheetMerge(norm(d.base),norm(d.doc),base)}catch(e){}
+    $('#app').hidden=false;render();
+    if(dirty())later();else say(open?'Everything is saved':'The planner has closed this list. You can read it but not change it.',open?'ok':'bad');
+    setInterval(refresh,20000);
+  }catch(e){say('Something went wrong ('+(e&&e.message||e)+'). Please refresh the page.','bad')}
+});
 
 function later(){if(!open)return;keep();say('Saving...');clearTimeout(timer);timer=setTimeout(save,900)}
 async function save(){
   if(saving)return later();
   if(!dirty()){say('Everything is saved','ok');return}
   saving=true;const sent=copy(doc);
-  const {data,error}=await sb.rpc('sheet_public_save',{p_token:token,p_doc:sent,p_version:ver});
+  let data,error;
+  try{({data,error}=await sb.rpc('sheet_public_save',{p_token:token,p_doc:sent,p_version:ver}))}catch(e){error=e}
   saving=false;
   if(error){
-    if(/closed|no longer|too big/i.test(error.message)){say(error.message,'bad');if(/closed/i.test(error.message)){open=false;render()}return}
+    if(/closed|no longer|too big/i.test(error.message||'')){say(error.message,'bad');if(/closed/i.test(error.message)){open=false;render()}return}
     say('Not saved yet. Your typing is kept on this phone and we will try again.','bad');timer=setTimeout(save,5000);return;
   }
   ver=data.version;
   if(data.ok){base=sent;keep();dirty()?later():say('Everything is saved','ok');return}
-  take(data.doc);later();   /* the planner changed it too: join both */
+  take(data.doc);later();
 }
-function take(server){
-  const s=norm(server);doc=HALL.sheetMerge(base,doc,s);base=s;render();
-}
+function take(server){const s=norm(server);doc=HALL.sheetMerge(base,doc,s);base=s;render()}
 async function refresh(){
   if(saving||dirty()||document.hidden)return;
-  const {data}=await sb.rpc('sheet_public_load',{p_token:token});
-  if(!data||saving||dirty()||(data.version===ver&&data.open===open))return;
-  ver=data.version;open=data.open;take(data.doc);
-  say(open?'Everything is saved':'The planner has closed this list.',open?'ok':'bad');
+  try{
+    const {data}=await sb.rpc('sheet_public_load',{p_token:token});
+    if(!data||saving||dirty()||(data.version===ver&&data.open===open))return;
+    ver=data.version;open=data.open;take(data.doc);
+    say(open?'Everything is saved':'The planner has closed this list.',open?'ok':'bad');
+  }catch(e){}
 }
 
 const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e};
@@ -130,7 +135,7 @@ function counts(){
 function row(t,g,no){
   const r=el('div',{className:'row'});r.append(el('span',{textContent:no}));
   const inputs={};
-  const x=el('button',{type:'button',textContent:'×',title:'Remove',className:'cx'});
+  const x=el('button',{type:'button',textContent:'\u00d7',title:'Remove',className:'cx'});
   x.disabled=!open;x.style.visibility=g?'visible':'hidden';
   x.onclick=()=>{if(g.name&&!confirm('Remove '+g.name+'?'))return;doc.guests=doc.guests.filter(a=>a.k!==g.k);render();later()};
   FIELDS.forEach(([f,label,max,cls])=>{
@@ -138,7 +143,7 @@ function row(t,g,no){
     i.setAttribute('aria-label',label);i.dataset.f=f;
     if(f==='phone')i.type='tel';if(f==='plus')i.inputMode='numeric';
     i.oninput=()=>{
-      if(!g){   /* first letter on the empty line: make the guest and give a new empty line */
+      if(!g){
         if(!(f==='plus'?/\d/.test(i.value):i.value.trim()))return;
         g={k:HALL.newKey(),t:t.k,name:'',phone:'',plus:0,note:''};doc.guests.push(g);r.dataset.k=g.k;x.style.visibility='visible';
         Object.values(inputs).forEach(a=>a.placeholder='');
@@ -162,7 +167,7 @@ function row(t,g,no){
     inputs[f]=i;r.append(i);
   });
   r.append(x);if(g)r.dataset.k=g.k;
-  r.addEventListener('focusout',e=>{   /* a line that was typed and then emptied goes away */
+  r.addEventListener('focusout',e=>{
     if(!g||r.contains(e.relatedTarget)||g.name.trim()||g.phone.trim()||g.note.trim()||g.plus)return;
     doc.guests=doc.guests.filter(a=>a.k!==g.k);setTimeout(render,0);later();
   });
@@ -219,7 +224,7 @@ $('#addT').onsubmit=e=>{
 $('#csv').onclick=()=>{
   const cell=v=>{v=String(v);if(/^[=@]|^[+\-](?!\d)/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
   const rows=[['Table','Name','Phone','Extra people','Note']].concat(doc.guests.filter(g=>g.name.trim()).map(g=>[(doc.tables.find(t=>t.k===g.t)||{}).name||'',g.name,g.phone,g.plus,g.note]));
-  const a=el('a',{href:URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'})),download:'guest list.csv'});
+  const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'})),download:'guest list.csv'});
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
 window.addEventListener('beforeunload',e=>{if(open&&doc&&dirty()){e.preventDefault();e.returnValue=''}});
