@@ -28,7 +28,6 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .meas{margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .meas div{background:var(--card);border:1px solid var(--hair);border-radius:12px;padding:10px 4px}
 .meas b{display:block;font-size:1.15rem}.meas small{color:var(--soft);font-size:.75rem}
-.route-guide{margin-top:12px;color:var(--ink);font-weight:600}
 details{margin-top:14px;background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:12px 16px}
 summary{cursor:pointer;font-weight:600}
 ol{margin:10px 0 2px 20px}li{margin:6px 0}
@@ -76,9 +75,9 @@ ol{margin:10px 0 2px 20px}li{margin:6px 0}
   <section id="sMap" hidden>
     <div class="card hello"><b id="who"></b><span id="tbl"></span></div>
     <div class="meas" id="meas"></div>
-    <p class="route-guide" id="routeGuide"></p>
+    <div class="card" id="sumC" hidden><small class="muted">In short</small><p id="sumT" style="font-size:1.15rem;font-weight:600;margin-top:4px"></p></div>
+    <details id="stepsW" hidden open><summary>Step-by-step directions</summary><ol id="stepsL"></ol></details>
     <button class="go" id="begin" type="button" style="margin-top:14px">Show me on the map</button>
-    <details id="stepsW" hidden><summary>Walking directions in words</summary><ol id="stepsL"></ol></details>
     <button class="ghost" id="back" type="button">Not you? Search again</button>
   </section>
 </main>
@@ -190,8 +189,7 @@ function show(g){
   $('#sForm').hidden=true;$('#sMap').hidden=false;
   $('#who').textContent='Welcome, '+g.name;
   TG=it;P=null;
-  $('#begin').hidden=true;$('#meas').innerHTML='';$('#stepsW').hidden=true;
-  $('#routeGuide').textContent='';
+  $('#begin').hidden=true;$('#meas').innerHTML='';$('#stepsW').hidden=true;$('#sumC').hidden=true;
   if(!it){
     $('#tbl').textContent=g.table_id?'Your table is not on the map yet. Please ask an usher.':'You are on the list, but no table has been assigned yet. Please ask an usher.';
     return;
@@ -201,16 +199,71 @@ function show(g){
   lastGuest={name:g.name,table_id:g.table_id,plus_ones:g.plus_ones||0,label:it.label};
   P=HALL.plan(LAY,it.id);
   if(!P){$('#tbl').textContent+='. Ask an usher to point the way.';return}
-  $('#routeGuide').textContent=P.guide;
   const steps=Math.round(P.len/LAY.step);
   $('#meas').innerHTML='<div><b>'+P.len.toFixed(1)+' m</b><small>from the door</small></div><div><b>'+steps+'</b><small>steps</small></div><div><b>'+Math.max(1,Math.round(P.len/SPEED/60*10)/10)+' min</b><small>walk</small></div>'+
     (P.fallback?'<p class="muted" style="grid-column:1/-1">Ask an usher if the route is blocked.</p>':'');
-  $('#stepsL').innerHTML=P.steps.map(s=>'<li>'+HALL.esc(s.text)+'</li>').join('');$('#stepsW').hidden=false;
+  try{const w=words();$('#stepsL').innerHTML=w.lines.map(t=>'<li>'+HALL.esc(t)+'</li>').join('');$('#sumT').textContent=w.summary;$('#sumC').hidden=false}
+  catch(e){$('#stepsL').innerHTML=P.steps.map(s=>'<li>'+HALL.esc(s.text)+'</li>').join('')}
+  $('#stepsW').hidden=false;
   $('#begin').hidden=false;
   if(!base)base=makeSimple();
   idle(upgradeBase);          /* the detailed picture is prepared quietly in the background */
 }
 $('#back').onclick=()=>{closeNav();$('#sMap').hidden=true;$('#sForm').hidden=false;$('#pick').innerHTML='';$('#fMsg').textContent='';showLast();$('#nm').focus()};
+
+
+/* plain-words directions: turns, and counting the tables you pass */
+const ORD=['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth'];
+const ordw=n=>ORD[n-1]||n+'th';
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+function words(){
+  const pts=P.pts,segs=[];let c=0;
+  for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],d=Math.hypot(b.x-a.x,b.y-a.y);if(d<.05)continue;segs.push({a,b,d,from:c,ux:(b.x-a.x)/d,uy:(b.y-a.y)/d});c+=d}
+  const place=it=>{let best=null;
+    segs.forEach((q,k)=>{
+      const raw=(it.x-q.a.x)*q.ux+(it.y-q.a.y)*q.uy;
+      if(raw<-.5||raw>q.d+.5)return;          /* only tables that are really beside this stretch */
+      const t=Math.max(0,Math.min(q.d,raw));
+      const px=q.a.x+q.ux*t,py=q.a.y+q.uy*t,vx=it.x-px,vy=it.y-py,dist=Math.hypot(vx,vy);
+      if(!best||dist<best.dist)best={k,s:q.from+t,dist,side:(q.ux*vy-q.uy*vx)>0?'right':'left'};
+    });return best};
+  const near=LAY.items.filter(i=>i.type==='table'&&i!==TG).map(i=>({it:i,p:place(i)}))
+    .filter(o=>o.p&&o.p.dist-Math.max(o.it.w,o.it.h)/2<=2.2);
+  const last=segs.length-1;
+  const ref=(last>0&&segs[last].d<3.5)?last-1:last, R=segs[ref];
+  const tx=TG.x-R.a.x,ty=TG.y-R.a.y,along=tx*R.ux+ty*R.uy,cross=R.ux*ty-R.uy*tx;
+  const ahead=ref===last||Math.abs(cross)<.8;
+  const side=cross>0?'right':'left';
+  let ord=0;
+  if(!ahead){
+    const mine=Math.max(0,Math.min(R.d,along))+R.from;
+    ord=1+near.filter(o=>o.p.k===ref&&o.p.side===side&&o.p.s<mine-.3).length;
+  }
+  const refMid=R.from+R.d/2,label=TG.label||'your table';
+  const lines=['Stand at the entrance, facing into the hall (your back to the door).'];
+  const steps=P.steps.filter(s=>s.turn!=='end');
+  steps.forEach((s,i)=>{
+    const act=s.turn==='left'?'Turn left':s.turn==='right'?'Turn right':s.turn==='back'?'Turn around':(i?'Keep going straight':'Walk straight ahead');
+    const m=Math.max(1,Math.round(s.d)),n=Math.max(1,Math.round(s.d/LAY.step));
+    const turned=s.turn==='left'||s.turn==='right'||s.turn==='back';
+    let t=act+(turned?' and walk about ':' for about ')+m+' m ('+plural(n,'step')+').';
+    const isRef=s.from<=refMid+.01&&refMid<=s.to+.01;
+    if(isRef&&!ahead){
+      t+=' Count the tables on your '+side+': '+label+' is the '+ordw(ord)+' one'+(ord===1?' (the very next table).':'.');
+    }else{
+      const here=near.filter(o=>o.p.s>=s.from+.05&&o.p.s<=s.to+.05);
+      const nl=here.filter(o=>o.p.side==='left').length,nr=here.filter(o=>o.p.side==='right').length;
+      if(nl||nr)t+=' You pass '+[nl&&plural(nl,'table')+' on your left',nr&&plural(nr,'table')+' on your right'].filter(Boolean).join(' and ')+'.';
+      if(ahead&&i===steps.length-1)t+=' '+label+' is straight ahead.';
+    }
+    lines.push(t);
+  });
+  lines.push('You have arrived at '+label+'. Enjoy the celebration!');
+  const first=steps[0]||{turn:'straight'};
+  const go=first.turn==='left'?'turn left':first.turn==='right'?'turn right':first.turn==='back'?'turn around':'walk straight ahead';
+  const summary='From the entrance, '+go+'. '+(ahead?'Keep going until you reach '+label+'.':label+' is the '+ordw(ord)+' table on your '+side+'.');
+  return {lines,summary};
+}
 
 /* ===================== the map ===================== */
 const cv=$('#cv'),cx=cv.getContext('2d');
