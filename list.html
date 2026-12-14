@@ -34,6 +34,12 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
   .row>.cn{grid-column:2/5;grid-row:2;border-top:1px dashed var(--hair)}.row>span{grid-row:1/3}.row>button,.row>.cx{grid-column:5;grid-row:1/3}.row.th .cn{display:none}}
 @media(max-width:600px){input{font-size:16px}}
 [hidden]{display:none!important}
+.row .pl{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 8px;border-top:1px dashed var(--hair)}
+.row .pl button,.tbar button{border:1px solid var(--acc);border-radius:999px;padding:.35em .8em;color:var(--acc);font-size:.75rem;background:var(--card)}
+.row .pl button.go,.tbar button.go{background:var(--acc);color:#fff}
+.pl small{font-weight:600;color:var(--soft)}.pl small.ok{color:var(--ok)}.pl small.bad{color:var(--bad)}
+.tbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px}
+.row input.need{box-shadow:inset 0 0 0 2px var(--bad)}
 </style></head><body>
 <main>
   <h1 id="title">Guest list</h1>
@@ -44,6 +50,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
     <div class="bar">
       <input id="q" type="search" placeholder="Search a name" aria-label="Search a name">
       <button type="button" id="csv">Download as Excel (CSV)</button>
+      <button type="button" id="qrAll" class="main">Download ALL QR passes</button>
+      <button type="button" id="sendAll">Send ALL passes on WhatsApp</button>
     </div>
     <div id="sheets"></div>
     <form class="bar" id="addT">
@@ -57,6 +65,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script defer src="hall-render-v2.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script defer src="https://hannas04.github.io/ticket-RSVP/pass.js?v=10"></script>
 <script>
 /* ===== YOUR SETTINGS (same as index.html) ===== */
 const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
@@ -120,7 +130,7 @@ async function refresh(){
 }
 
 const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e};
-const FIELDS=[['name','Name',60,''],['phone','Phone',20,''],['plus','Extra',2,''],['note','Note',80,'cn']];
+const FIELDS=[['name','Name',60,''],['phone','WhatsApp *',20,''],['plus','Extra',2,''],['note','Note',80,'cn']];
 
 function counts(){
   let all=0;
@@ -131,6 +141,7 @@ function counts(){
     c.classList.toggle('over',!!t.k&&n>t.seats);
   });
   $('#total').textContent=all+' people on the list, '+doc.tables.length+' tables';
+  paintPass();
 }
 
 function row(t,g,no){
@@ -149,6 +160,7 @@ function row(t,g,no){
         g={k:HALL.newKey(),t:t.k,name:'',phone:'',plus:0,note:''};doc.guests.push(g);r.dataset.k=g.k;x.style.visibility='visible';
         Object.values(inputs).forEach(a=>a.placeholder='');
         r.after(row(t,null,no+1));
+        r.append(passLine(g));
       }
       g[f]=f==='plus'?Math.min(20,parseInt(i.value.replace(/\D/g,''),10)||0):i.value.slice(0,max);
       counts();later();
@@ -167,7 +179,7 @@ function row(t,g,no){
     };
     inputs[f]=i;r.append(i);
   });
-  r.append(x);if(g)r.dataset.k=g.k;
+  r.append(x);if(g){r.dataset.k=g.k;r.append(passLine(g))}
   r.addEventListener('focusout',e=>{
     if(!g||r.contains(e.relatedTarget)||g.name.trim()||g.phone.trim()||g.note.trim()||g.plus)return;
     doc.guests=doc.guests.filter(a=>a.k!==g.k);setTimeout(render,0);later();
@@ -194,6 +206,7 @@ function render(){
       right.append(del);
     }
     s.append(el('div',{className:'head'},title,right));
+    s.append(tableBar(t.k));
     const th=el('div',{className:'row th'},el('span',{textContent:'#'}));
     FIELDS.forEach(f=>th.append(el('div',{textContent:f[1],className:f[3]})));th.append(el('div',{className:'cx'}));s.append(th);
     const mine=doc.guests.filter(g=>t.loose?!doc.tables.some(x=>x.k===g.t):g.t===t.k);
@@ -228,6 +241,148 @@ $('#csv').onclick=()=>{
   const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'})),download:'guest list.csv'});
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
+/* ===== QR PASSES ===== */
+const TERMII_ON=false;   // stays false until the Termii part is added
+const TICKET='https://hannas04.github.io/ticket-RSVP/';
+let wa={},passBusy=false,passReady=false;
+const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.slice(2);if(n.startsWith('0'))n='234'+n.slice(1);return n};
+const okPhone=p=>/^\d{10,15}$/.test(waNum(p));
+const guestOf=k=>doc.guests.find(g=>g.k===k);
+const inTable=k=>doc.guests.filter(g=>g.name.trim()&&(k?g.t===k:!doc.tables.some(t=>t.k===g.t))).map(g=>g.k);
+const everyone=()=>doc.guests.filter(g=>g.name.trim()).map(g=>g.k);
+const clean=s=>String(s).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'guest';
+const btn=(text,fn,cls)=>el('button',{type:'button',textContent:text,onclick:fn,className:cls||''});
+
+function passLine(g){
+  const line=el('div',{className:'pl'});line.dataset.k=g.k;
+  line.append(btn('Download QR',()=>downloadQR([g.k])),btn('Open in my WhatsApp',()=>sendMine(g.k)));
+  if(TERMII_ON)line.append(btn('Send now',()=>sendTermii([g.k],true),'go'));
+  line.append(el('small'));
+  return line;
+}
+function tableBar(k){
+  const bar=el('div',{className:'tbar'});
+  bar.append(btn("Download this table's QR passes",()=>downloadQR(inTable(k))));
+  if(TERMII_ON)bar.append(btn('Send this table on WhatsApp',()=>sendTermii(inTable(k)),'go'));
+  return bar;
+}
+function paintPass(){
+  document.querySelectorAll('.pl').forEach(line=>{
+    const g=guestOf(line.dataset.k);if(!g)return;
+    line.hidden=!g.name.trim();
+    const ok=okPhone(g.phone),s=wa[g.k],note=line.querySelector('small');
+    line.parentElement.querySelector('[data-f="phone"]').classList.toggle('need',!!g.name.trim()&&!ok);
+    let t=TERMII_ON?'Not sent yet':'',c='';
+    if(!ok){t='Add a WhatsApp number to send';c='bad'}
+    else if(s&&s.to!==waNum(g.phone))t='Number changed: send again';
+    else if(s&&s.status==='sent'){t='\u2713 Sent '+new Date(s.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});c='ok'}
+    else if(s&&s.status==='failed'){t='Failed: '+(s.error||'try again');c='bad'}
+    else if(s&&s.status==='sending')t='Sending...';
+    note.textContent=t;note.className=c;
+  });
+}
+async function loadStatus(){
+  try{const {data}=await sb.rpc('form_status',{p_token:token});if(data){wa=data;if(doc)paintPass()}}catch(e){}
+}
+async function job(fn){
+  if(passBusy)return say('Please wait, still working...');
+  passBusy=true;
+  try{await fn()}catch(e){say(e.message||String(e),'bad')}finally{passBusy=false}
+}
+async function saveNow(){
+  if(!open)return;
+  clearTimeout(timer);
+  for(let i=0;i<20&&(saving||dirty());i++){
+    if(!saving)await save();
+    if(saving||dirty())await new Promise(r=>setTimeout(r,500));
+  }
+  if(dirty())throw new Error('Your list is not saved yet. Check your internet and try again.');
+}
+async function getPasses(keys){
+  await saveNow();
+  let all=[];
+  for(let i=0;i<keys.length;i+=40){
+    say('Preparing passes...');
+    const {data,error}=await sb.rpc('form_passes',{p_token:token,p_keys:keys.slice(i,i+40)});
+    if(error)throw new Error(error.message);
+    all=all.concat(data);
+  }
+  if(!all.length)throw new Error('No passes were made. Add a guest name first.');
+  return all;
+}
+async function preparePass(code){
+  if(passReady)return;
+  const {data,error}=await sb.rpc('get_ticket',{code});
+  if(error||!data||!data.length)throw new Error('Could not load the pass details.');
+  const t=data[0],d=new Date(t.event_date),TZ='Africa/Lagos';
+  Object.assign(EVENT,{couple:t.event_title,place:t.event_place,
+    date:d.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:TZ}),
+    time:d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit',timeZone:TZ}),
+    planner:t.event_planner?'Planned by '+t.event_planner:''});
+  const r=await sb.rpc('get_pass_design',{code});
+  if(r.data&&r.data.length)setPassDesign(passDesignFromRow(r.data[0],SB_URL));
+  passReady=true;
+}
+async function needZip(){
+  if(window.JSZip)return;
+  await new Promise((ok,no)=>{const s=el('script',{src:'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'});s.onload=ok;s.onerror=()=>{s.remove();no(new Error('Could not load the ZIP tool.'))};document.head.append(s)});
+}
+function downloadQR(keys){
+  job(async()=>{
+    if(!keys.length)throw new Error('No names here yet.');
+    const list=await getPasses(keys);
+    await preparePass(list[0].seats[0].code);
+    await needZip();
+    const zip=new JSZip();let n=0;
+    for(const g of list)for(let i=0;i<g.seats.length;i++){
+      const p=g.seats[i];say('Drawing pass '+(++n)+'...');
+      const c=await makePass({name:p.name,ticket_code:p.code});
+      const blob=await new Promise(r=>c.toBlob(r,'image/png'));c.width=c.height=0;
+      zip.file(clean(g.table||'No table')+'/'+clean(g.name)+'-seat-'+(i+1)+'-'+p.code+'.png',blob);
+    }
+    const a=el('a',{href:URL.createObjectURL(await zip.generateAsync({type:'blob'})),download:'qr-passes.zip'});
+    document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},60000);
+    say('Downloaded '+n+' QR passes','ok');
+  });
+}
+function sendMine(k){
+  const g=guestOf(k);
+  if(!g||!okPhone(g.phone))return say("Add this guest's WhatsApp number first.",'bad');
+  if(passBusy)return say('Please wait, still working...');
+  const w=window.open('','_blank');
+  if(!w)return say('Please allow pop-ups and try again.','bad');
+  job(async()=>{
+    try{
+      const [p]=await getPasses([k]);
+      const links=p.seats.map(s=>s.name+': '+TICKET+'?c='+s.code).join('\n');
+      const text='Hello '+p.name+', here is your gate pass'+(p.table?' ('+p.table+')':'')+'. Open the link and show the QR code at the entrance:\n'+links;
+      w.opener=null;w.location='https://wa.me/'+waNum(g.phone)+'?text='+encodeURIComponent(text);
+      say('WhatsApp opened. Press send there.','ok');
+    }catch(e){w.close();throw e}
+  });
+}
+function sendTermii(keys,again){
+  job(async()=>{
+    const ready=keys.filter(k=>{const g=guestOf(k),s=wa[k];
+      return g&&okPhone(g.phone)&&(again||!(s&&s.status==='sent'&&s.to===waNum(g.phone)))});
+    if(!ready.length)throw new Error('Nobody to send to. Check the numbers, or they were already sent.');
+    if(!confirm('Send QR passes to '+ready.length+' guest(s) on WhatsApp?'))return;
+    for(let i=0;i<ready.length;i+=5){
+      const part=ready.slice(i,i+5);
+      await getPasses(part);
+      say('Sending '+(i+1)+' of '+ready.length+'...');
+      const {data,error}=await sb.functions.invoke('send-pass',{body:{sheet_token:token,guest_keys:part}});
+      await loadStatus();
+      if(error||!data||!data.sheet)throw new Error('Sending did not work. Please tell your planner.');
+      if(data.stop)throw new Error(data.stop);
+    }
+    say('Finished. Each guest shows whether it was sent.','ok');
+  });
+}
+$('#qrAll').onclick=()=>downloadQR(everyone());
+$('#sendAll').hidden=!TERMII_ON;
+$('#sendAll').onclick=()=>sendTermii(everyone());
+window.addEventListener('DOMContentLoaded',()=>{loadStatus();setInterval(loadStatus,20000)});
 window.addEventListener('beforeunload',e=>{if(open&&doc&&dirty()){e.preventDefault();e.returnValue=''}});
 </script>
 </body></html>
