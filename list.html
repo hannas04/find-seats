@@ -40,6 +40,8 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
 .pl small{font-weight:600;color:var(--soft)}.pl small.ok{color:var(--ok)}.pl small.bad{color:var(--bad)}
 .tbar{display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px}
 .row input.need{box-shadow:inset 0 0 0 2px var(--bad)}
+.head input.need{border:2px solid var(--bad);background:#fff}
+.hint{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--hi);font-size:.85rem}
 </style></head><body>
 <main>
   <h1 id="title">Guest list</h1>
@@ -53,12 +55,13 @@ button.main{background:var(--acc);border-color:var(--acc);color:#fff}
       <button type="button" id="qrAll" class="main">Download ALL QR passes</button>
       <button type="button" id="sendAll">Send ALL passes on WhatsApp</button>
     </div>
-    <div id="sheets"></div>
     <form class="bar" id="addT">
-      <input id="tName" placeholder="New table name, e.g. Bride's family" maxlength="40" style="flex:1 1 220px">
-      <input id="tSeats" type="number" min="1" max="60" value="10" aria-label="Seats" style="width:80px">
-      <button class="main">Add a table</button>
-    </form>
+  <input id="tName" placeholder="Table name (required), e.g. Bride's family" maxlength="40" required style="flex:1 1 220px">
+  <input id="tSeats" type="number" min="1" max="60" value="10" aria-label="Seats" style="width:80px">
+  <button class="main">Add a table</button>
+</form>
+<p class="hint">Every table must have a name. Nothing is saved while a table has no name.</p>
+<div id="sheets"></div>
   </div>
 </main>
 <div id="status" role="status" aria-live="polite">Loading...</div>
@@ -73,39 +76,64 @@ const SB_URL='https://wwxqphxhdrhcusvjffka.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind3eHFwaHhoZHJoY3VzdmpmZmthIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTM2MDMxMTYsImV4cCI6MjEwOTE3OTExNn0.Ltw3iL2EeX3E-utG66gRE2r-MtBeNQ1IJEhpy4mY730';
 /* ================================================ */
 const $=s=>document.querySelector(s);
-const token=(new URLSearchParams(location.search).get('k')||'').trim();
+const Q=new URLSearchParams(location.search);
+const token=(Q.get('k')||'').trim();
+const SIDE=(Q.get('side')==='groom'||Q.get('side')==='bride')?Q.get('side'):'';
+const SIDE_LABEL=(Q.get('w')||'').slice(0,30)||(SIDE==='groom'?"Groom's side":SIDE==='bride'?"Bride's side":'');
 const DRAFT='guest-sheet-'+token;
 let sb,doc,base,ver=0,open=true,timer=0,saving=false;
 const copy=o=>JSON.parse(JSON.stringify(o));
+const sideOf=g=>(doc.tables.find(t=>t.k===g.t)||{}).side||'';
 const norm=d=>HALL.sheetNorm(d);
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const say=(t,c)=>{const s=$('#status');s.textContent=t;s.style.color=c?'var(--'+c+')':''};
 const dirty=()=>!same(doc,base);
 const keep=()=>{try{dirty()?localStorage.setItem(DRAFT,JSON.stringify({doc,base})):localStorage.removeItem(DRAFT)}catch(e){}};
 
-window.addEventListener('DOMContentLoaded',async()=>{
+let started=false;const tried=new Set();
+function retry(m){
+  say(m,'bad');
+  const add=u=>{if(tried.has(u))return;tried.add(u);const s=document.createElement('script');s.src=u;document.head.append(s)};
+  if(!window.supabase)add('https://unpkg.com/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js');
+  if(typeof HALL==='undefined')add('hall-render-v2.js');
+  setTimeout(init,5000);
+}
+window.addEventListener('DOMContentLoaded',init);
+async function init(){
+  if(started)return;
   try{
-    if(!token||!window.supabase||typeof HALL==='undefined'){say('This link is not valid, or the page could not load. Check your internet and try again.','bad');return}
+    if(!token){say('This link is not valid. Ask your planner for the link again.','bad');return}
+    if(!window.supabase||typeof HALL==='undefined'){retry('Slow network. Still loading, trying again...');return}
     if(typeof HALL.sheetNorm!=='function'){say('This page is using an old hall-render file. Please tell your planner to upload hall-render-v2.js.','bad');return}
-    sb=supabase.createClient(SB_URL,SB_KEY);
+    sb=sb||supabase.createClient(SB_URL,SB_KEY);
     const {data,error}=await sb.rpc('sheet_public_load',{p_token:token});
-    if(error){say('Could not load. Check your internet and open the link again.','bad');return}
+    if(error){
+      if(/fetch|network|abort|load failed|time/i.test(error.message||''))return retry('No connection yet. Trying again...');
+      say('Could not load. Open the link again.','bad');return;
+    }
     if(!data){say('This link no longer works. Ask your planner for a new one.','bad');return}
+    started=true;
     let when='';try{when=data.date?new Date(data.date).toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric',timeZone:'Africa/Lagos'}):''}catch(e){}
     $('#title').textContent=(data.title||'Event')+' : guest list';
     $('#sub').textContent=[when,data.place].filter(Boolean).join(', ');
+    if(SIDE){
+      const b=el('div',{textContent:SIDE_LABEL});
+      b.style.cssText='display:inline-block;margin-top:8px;padding:.35em 1em;border-radius:999px;color:#fff;font-weight:700;background:'+(SIDE==='groom'?'#2563eb':'#ec4899');
+      $('#sub').after(b);
+    }
     base=norm(data.doc);doc=copy(base);ver=data.version;open=data.open;
     try{const d=JSON.parse(localStorage.getItem(DRAFT));if(d&&open)doc=HALL.sheetMerge(norm(d.base),norm(d.doc),base)}catch(e){}
     $('#app').hidden=false;render();
     if(dirty())later();else say(open?'Everything is saved':'The planner has closed this list. You can read it but not change it.',open?'ok':'bad');
     setInterval(refresh,20000);
-  }catch(e){say('Something went wrong ('+(e&&e.message||e)+'). Please refresh the page.','bad')}
-});
+  }catch(e){retry('Slow network. Trying again...')}
+}
 
 function later(){if(!open)return;keep();say('Saving...');clearTimeout(timer);timer=setTimeout(save,900)}
 async function save(){
   if(saving)return later();
   if(!dirty()){say('Everything is saved','ok');return}
+    if(doc.tables.some(t=>!t.tid&&!String(t.name||'').trim())){say('Give every table a name. Nothing is saved until every table has a name.','bad');return}
   saving=true;const sent=copy(doc);
   let data,error;
   try{({data,error}=await sb.rpc('sheet_public_save',{p_token:token,p_doc:sent,p_version:ver}))}catch(e){error=e}
@@ -133,14 +161,16 @@ const el=(tag,props,...kids)=>{const e=Object.assign(document.createElement(tag)
 const FIELDS=[['name','Name',60,''],['phone','WhatsApp *',20,''],['plus','Extra',2,''],['note','Note',80,'cn']];
 
 function counts(){
+  const vis=doc.tables.filter(t=>!SIDE||t.side===SIDE);
   let all=0;
-  doc.tables.concat({k:'',seats:0}).forEach(t=>{
-    const n=doc.guests.filter(g=>g.t===t.k&&g.name.trim()).reduce((a,g)=>a+1+g.plus,0);all+=n;
+  vis.concat(SIDE?[]:[{k:'',seats:0}]).forEach(t=>{
+    const n=doc.guests.filter(g=>g.name.trim()&&(t.k?g.t===t.k:!doc.tables.some(x=>x.k===g.t))).reduce((a,g)=>a+1+g.plus,0);
+    all+=n;
     const c=document.querySelector('[data-count="'+t.k+'"]');if(!c)return;
     c.textContent=t.k?n+' of '+t.seats+' seats'+(n>t.seats?' (too many)':''):n+' people';
     c.classList.toggle('over',!!t.k&&n>t.seats);
   });
-  $('#total').textContent=all+' people on the list, '+doc.tables.length+' tables';
+  $('#total').textContent='Total guests: '+all+' \u00b7 Tables: '+vis.length+(SIDE?' ('+SIDE_LABEL+')':'');
   paintPass();
 }
 
@@ -190,14 +220,18 @@ function row(t,g,no){
 function render(){
   const a=document.activeElement,r0=a&&a.closest&&a.closest('.row'),at=r0&&r0.dataset.k?{k:r0.dataset.k,f:a.dataset.f}:null;
   const box=$('#sheets');box.innerHTML='';
-  const loose=doc.guests.some(g=>!doc.tables.some(t=>t.k===g.t));
-  const list=doc.tables.slice();
-  if(loose||!list.length)list.push({k:'',name:list.length?'No table yet':'Guests (table not decided)',seats:0,loose:true});
+  const loose=!SIDE&&doc.guests.some(g=>!doc.tables.some(t=>t.k===g.t));
+  const list=doc.tables.filter(t=>!SIDE||t.side===SIDE);
+  if(loose)list.push({k:'',name:'No table yet',seats:0,loose:true});
+  if(!list.length)box.append(el('p',{className:'muted',textContent:'No table yet. Type a table name above, press "Add a table", then write your guests under it.'}));
   list.forEach(t=>{
     const s=el('div',{className:'sheet'});s.dataset.t=t.k;
     let title;
-    if(!t.loose&&!t.tid&&open){title=el('input',{value:t.name,maxLength:40,title:'Table name'});title.setAttribute('aria-label','Table name');title.oninput=()=>{t.name=title.value;later()}}
-    else title=el('b',{textContent:t.name});
+    if(!t.loose&&!t.tid&&open){
+      title=el('input',{value:t.name,maxLength:40,placeholder:'Table name (required)',className:String(t.name||'').trim()?'':'need'});
+      title.setAttribute('aria-label','Table name');
+      title.oninput=()=>{t.name=title.value;title.classList.toggle('need',!title.value.trim());later()};
+    }else title=el('b',{textContent:t.name});
     const right=el('div',{className:'bar'});right.style.marginTop=0;
     const c=el('span',{className:'count'});c.dataset.count=t.k;right.append(c);
     if(!t.loose&&!t.tid&&open){
@@ -218,6 +252,7 @@ function render(){
   counts();filter();
   if(at){const i=box.querySelector('.row[data-k="'+at.k+'"] input[data-f="'+at.f+'"]');if(i)i.focus()}
 }
+
 function filter(){
   const q=$('#q').value.trim().toLowerCase();
   document.querySelectorAll('#sheets .sheet').forEach(s=>{
@@ -229,15 +264,19 @@ function filter(){
 $('#q').oninput=filter;
 $('#addT').onsubmit=e=>{
   e.preventDefault();
+  const name=$('#tName').value.trim().slice(0,40);
+  if(!name){say('Type a table name first. A table must have a name.','bad');$('#tName').focus();return}
+  if(doc.tables.some(t=>String(t.name).trim().toLowerCase()===name.toLowerCase())){say('You already have a table with that name.','bad');return}
   if(doc.tables.length>=200)return;
   const k=HALL.newKey();
-  doc.tables.push({k,tid:'',name:$('#tName').value.trim()||'Table '+(doc.tables.length+1),seats:Math.min(60,Math.max(1,+$('#tSeats').value||10))});
+  doc.tables.push({k,tid:'',name,seats:Math.min(60,Math.max(1,+$('#tSeats').value||10)),side:SIDE});
   $('#tName').value='';render();later();
-  const s=document.querySelector('.sheet[data-t="'+k+'"]');s.scrollIntoView({block:'center'});s.querySelector('.row:not(.th) input').focus();
+  const s=document.querySelector('.sheet[data-t="'+k+'"]');
+  if(s){s.scrollIntoView({block:'center'});const i=s.querySelector('.row:not(.th) input');if(i)i.focus()}
 };
 $('#csv').onclick=()=>{
   const cell=v=>{v=String(v);if(/^[=@]|^[+\-](?!\d)/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
-  const rows=[['Table','Name','Phone','Extra people','Note']].concat(doc.guests.filter(g=>g.name.trim()).map(g=>[(doc.tables.find(t=>t.k===g.t)||{}).name||'',g.name,g.phone,g.plus,g.note]));
+  const rows=[['Table','Name','Phone','Extra people','Note']].concat(doc.guests.filter(g=>g.name.trim()&&(!SIDE||sideOf(g)===SIDE)).map(g=>[(doc.tables.find(t=>t.k===g.t)||{}).name||'',g.name,g.phone,g.plus,g.note]));
   const a=el('a',{href:URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(cell).join(',')).join('\r\n')],{type:'text/csv'})),download:'guest list.csv'});
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
@@ -249,7 +288,7 @@ const waNum=p=>{let n=String(p||'').replace(/\D/g,'');if(n.startsWith('00'))n=n.
 const okPhone=p=>/^\d{10,15}$/.test(waNum(p));
 const guestOf=k=>doc.guests.find(g=>g.k===k);
 const inTable=k=>doc.guests.filter(g=>g.name.trim()&&(k?g.t===k:!doc.tables.some(t=>t.k===g.t))).map(g=>g.k);
-const everyone=()=>doc.guests.filter(g=>g.name.trim()).map(g=>g.k);
+const everyone=()=>doc.guests.filter(g=>g.name.trim()&&(!SIDE||sideOf(g)===SIDE)).map(g=>g.k);doc.guests.filter(g=>g.name.trim()).map(g=>g.k);
 const clean=s=>String(s).replace(/[^a-z0-9]+/gi,'-').replace(/^-|-$/g,'')||'guest';
 const btn=(text,fn,cls)=>el('button',{type:'button',textContent:text,onclick:fn,className:cls||''});
 
